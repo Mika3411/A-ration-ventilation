@@ -104,6 +104,20 @@ import speedControllerDha from "../assets/product-speed-controller-dha.jpg";
 
 import speedControllerMna from "../assets/product-speed-controller-mna.jpg";
 
+import energySavingCirculatorGmaxEa from "../assets/product-energy-saving-circulator-gmax-ea.jpg";
+
+import energySavingCirculatorGmaxEab from "../assets/product-energy-saving-circulator-gmax-eab.jpg";
+
+import boosterPumpGmaxRs2012z from "../assets/product-booster-pump-gmax-rs20-12z.jpg";
+
+import boosterPumpGmaxRs129g from "../assets/product-booster-pump-gmax-rs12-9g.jpg";
+
+import hydrophoreGmaxAutojet from "../assets/product-hydrophore-gmax-autojet.jpg";
+
+import hydrophoreGmaxAutojetDp from "../assets/product-hydrophore-gmax-autojet-dp.jpg";
+
+import hydrophoreGmaxHmcElectronicControl from "../assets/product-hydrophore-gmax-hmc-electronic-control.jpg";
+
 import waterPumpGmaxQb60 from "../assets/product-water-pump-gmax-qb60.jpg";
 
 import waterPumpGmaxQb70 from "../assets/product-water-pump-gmax-qb70.jpg";
@@ -285,6 +299,13 @@ export const productImageByKey = {
   manualRegulatingDamper,
   speedControllerDha,
   speedControllerMna,
+  energySavingCirculatorGmaxEa,
+  energySavingCirculatorGmaxEab,
+  boosterPumpGmaxRs2012z,
+  boosterPumpGmaxRs129g,
+  hydrophoreGmaxAutojet,
+  hydrophoreGmaxAutojetDp,
+  hydrophoreGmaxHmcElectronicControl,
   waterPumpGmaxQb60,
   waterPumpGmaxQb70,
   waterPumpGmaxQb80,
@@ -404,6 +425,22 @@ export const productImageOptions = [
   { label: "Clapet de réglage manuel", value: "manualRegulatingDamper" },
   { label: "Régulateur de vitesse DHA", value: "speedControllerDha" },
   { label: "Régulateur de vitesse MNA", value: "speedControllerMna" },
+  {
+    label: "Circulateur économe en énergie Gmax série EA",
+    value: "energySavingCirculatorGmaxEa",
+  },
+  {
+    label: "Pompe de circulation économe en énergie Gmax série EAB",
+    value: "energySavingCirculatorGmaxEab",
+  },
+  { label: "Pompe d'appoint Gmax RS20/12Z", value: "boosterPumpGmaxRs2012z" },
+  { label: "Pompe d'appoint Gmax RS12/9G", value: "boosterPumpGmaxRs129g" },
+  { label: "Pompe hydrophore Gmax AUTOJET", value: "hydrophoreGmaxAutojet" },
+  { label: "Hydrophore d'injection Gmax AUTOJET DP", value: "hydrophoreGmaxAutojetDp" },
+  {
+    label: "Système hydrophore Gmax HMC avec contrôle électronique",
+    value: "hydrophoreGmaxHmcElectronicControl",
+  },
   { label: "Pompe à eau périphérique Gmax QB60", value: "waterPumpGmaxQb60" },
   { label: "Pompe à eau périphérique Gmax QB70", value: "waterPumpGmaxQb70" },
   { label: "Pompe à eau périphérique Gmax QB80", value: "waterPumpGmaxQb80" },
