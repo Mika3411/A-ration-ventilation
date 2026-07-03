@@ -82,8 +82,9 @@ function getPurchasableProductEntries(product) {
 
   return options.map((option) => {
     const { options: _options, ...baseProduct } = product;
-
-    return {
+    const optionImages = option.images?.length ? option.images : product.images;
+    const optionImage = optionImages?.[0];
+    const entry = {
       ...baseProduct,
       slug: option.slug,
       name: `${product.name} ${option.label}`.trim(),
@@ -94,6 +95,16 @@ function getPurchasableProductEntries(product) {
       parentSlug: product.slug,
       optionLabel: option.label,
     };
+
+    if (optionImages?.length) entry.images = optionImages;
+    if (optionImage?.src || product.image) entry.image = optionImage?.src || product.image;
+    if (optionImage?.imageKey || product.imageKey) entry.imageKey = optionImage?.imageKey || product.imageKey;
+    if (optionImage?.imageUrl || product.imageUrl) entry.imageUrl = optionImage?.imageUrl || product.imageUrl;
+    if (optionImage?.imageData || product.imageData) {
+      entry.imageData = optionImage?.imageData || product.imageData;
+    }
+
+    return entry;
   }).filter((entry) => isPurchasableAmount(entry.amount));
 }
 

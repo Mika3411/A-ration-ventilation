@@ -15,6 +15,7 @@ import {
 } from "../../shared/pricing.js";
 
 const maxProductImageDataLength = 1_500_000;
+const maxProductImageCount = 8;
 const productImageDataPattern = /^data:image\/(png|jpe?g|webp|gif);base64,[a-z0-9+/=]+$/i;
 
 let memoryShopProducts = defaultShopProducts.map((product, index) => ({
@@ -104,11 +105,12 @@ export async function createProduct(productInput) {
         image_key,
         image_url,
         image_data,
+        images,
         featured,
         active,
         sort_order
       )
-      VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb, $8, $9, $10, $11, $12, $13)
+      VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb, $8, $9, $10, $11::jsonb, $12, $13, $14)
       RETURNING *
     `,
     [
@@ -122,6 +124,7 @@ export async function createProduct(productInput) {
       productInput.imageKey,
       productInput.imageUrl,
       productInput.imageData,
+      JSON.stringify(productInput.images),
       productInput.featured,
       productInput.active,
       productInput.sortOrder,
@@ -165,11 +168,12 @@ export async function updateProduct(slug, productInput) {
         image_key = $7,
         image_url = $8,
         image_data = $9,
-        featured = $10,
-        active = $11,
-        sort_order = $12,
+        images = $10::jsonb,
+        featured = $11,
+        active = $12,
+        sort_order = $13,
         updated_at = NOW()
-      WHERE slug = $13
+      WHERE slug = $14
       RETURNING *
     `,
     [
@@ -182,6 +186,7 @@ export async function updateProduct(slug, productInput) {
       productInput.imageKey,
       productInput.imageUrl,
       productInput.imageData,
+      JSON.stringify(productInput.images),
       productInput.featured,
       productInput.active,
       productInput.sortOrder,
@@ -491,6 +496,8 @@ export function normalizeProductInput(body) {
   const imageData = normalizeProductImageData(body?.imageData);
   const requestedImageKey = cleanSingleLine(body?.imageKey, 40);
   const imageKey = allowedImageKeys.has(requestedImageKey) ? requestedImageKey : "ductFanYka";
+  const images = normalizeProductImagesInput(body?.images, { imageKey, imageUrl, imageData });
+  const primaryImage = images[0] || { imageKey, imageUrl, imageData };
   const amount = Number.parseInt(body?.amount, 10);
   const options = normalizeProductInputOptions(body?.options, name);
   const quantityDiscounts = normalizeProductInputQuantityDiscounts(body?.quantityDiscounts);
@@ -519,9 +526,10 @@ export function normalizeProductInput(body) {
     amount,
     options,
     quantityDiscounts,
-    imageKey,
-    imageUrl,
-    imageData,
+    imageKey: primaryImage.imageKey || "ductFanYka",
+    imageUrl: primaryImage.imageUrl || "",
+    imageData: primaryImage.imageData || "",
+    images,
     featured: body?.featured === true,
     active: body?.active !== false,
     sortOrder: Number.isInteger(sortOrder) ? sortOrder : 0,
@@ -590,6 +598,41 @@ export function normalizeProductImageData(value) {
   return imageData;
 }
 
+function normalizeProductImagesInput(images, fallbackImage) {
+  const sourceImages = Array.isArray(images) ? images : [];
+  const normalizedImages = sourceImages.map(normalizeProductImageInput).filter(Boolean);
+
+  if (normalizedImages.length > maxProductImageCount) {
+    throw new ProductInputError(`Une galerie ne peut pas dépasser ${maxProductImageCount} photos.`);
+  }
+
+  if (normalizedImages.length > 0) return normalizedImages;
+
+  const normalizedFallback = normalizeProductImageInput(fallbackImage);
+  return normalizedFallback ? [normalizedFallback] : [];
+}
+
+function normalizeProductImageInput(image) {
+  if (!image || typeof image !== "object") return null;
+
+  const requestedImageKey = cleanSingleLine(image.imageKey, 40);
+  const imageKey = allowedImageKeys.has(requestedImageKey) ? requestedImageKey : "";
+  const imageUrl = cleanSingleLine(image.imageUrl, 500);
+  const imageData = normalizeProductImageData(image.imageData);
+
+  if (imageUrl && !isValidHttpsUrl(imageUrl)) {
+    throw new ProductInputError("L'URL de l'image doit commencer par https://.");
+  }
+
+  if (!imageKey && !imageUrl && !imageData) return null;
+
+  return {
+    imageKey,
+    imageUrl,
+    imageData,
+  };
+}
+
 function normalizeProductInputOptions(options, productName) {
   if (!Array.isArray(options)) return [];
 
@@ -607,12 +650,14 @@ function normalizeProductInputOption(option, productName, index, usedSlugs) {
   const description = cleanMessage(option?.description, 500);
   const value = cleanSingleLine(option?.value, 80);
   const rawSlug = cleanSingleLine(option?.slug, 120);
+  const images = normalizeProductImagesInput(option?.images);
   const hasContent =
     label ||
     bgn ||
     description ||
     value ||
     rawSlug ||
+    images.length > 0 ||
     String(option?.amount ?? "").trim();
 
   if (!hasContent) return null;
@@ -636,6 +681,7 @@ function normalizeProductInputOption(option, productName, index, usedSlugs) {
     price: formatEuroAmount(amount),
     bgn,
     description,
+    images,
   };
 }
 
@@ -766,6 +812,12 @@ function getCategoryInUseMessage(productCount) {
 }
 
 function serializeProductRow(row) {
+  const images = normalizeStoredProductImages(row.images, {
+    imageKey: row.image_key,
+    imageUrl: row.image_url,
+    imageData: row.image_data,
+  });
+
   return {
     id: row.id,
     slug: row.slug,
@@ -779,6 +831,7 @@ function serializeProductRow(row) {
     imageKey: row.image_key,
     imageUrl: row.image_url,
     imageData: row.image_data || "",
+    images,
     options: normalizeProductOptions(row.options),
     featured: row.featured,
     active: row.active,
@@ -789,6 +842,8 @@ function serializeProductRow(row) {
 }
 
 function serializeMemoryProduct(product) {
+  const images = normalizeStoredProductImages(product.images, product);
+
   return {
     id: product.id,
     slug: product.slug,
@@ -802,6 +857,7 @@ function serializeMemoryProduct(product) {
     imageKey: product.imageKey,
     imageUrl: product.imageUrl,
     imageData: product.imageData || "",
+    images,
     options: normalizeProductOptions(product.options),
     featured: product.featured,
     active: product.active,
@@ -844,6 +900,10 @@ function getCheckoutProductEntries(product) {
       price: option.price || formatEuroAmount(option.amount),
       description: optionDescription,
       text: optionDescription,
+      images: option.images?.length ? option.images : product.images,
+      imageKey: option.images?.[0]?.imageKey || product.imageKey,
+      imageUrl: option.images?.[0]?.imageUrl || product.imageUrl,
+      imageData: option.images?.[0]?.imageData || product.imageData,
       parentSlug: product.slug,
       optionLabel: option.label,
     };
@@ -875,5 +935,33 @@ function normalizeProductOption(option) {
     price: cleanSingleLine(option?.price, 40) || formatEuroAmount(amount),
     bgn: cleanSingleLine(option?.bgn, 40),
     description: cleanMessage(option?.description, 500),
+    images: normalizeStoredProductImages(option?.images),
+  };
+}
+
+function normalizeStoredProductImages(images, fallbackImage) {
+  const sourceImages = Array.isArray(images) ? images : [];
+  const normalizedImages = sourceImages.map(normalizeStoredProductImage).filter(Boolean);
+
+  if (normalizedImages.length > 0) return normalizedImages.slice(0, maxProductImageCount);
+
+  const normalizedFallback = normalizeStoredProductImage(fallbackImage);
+  return normalizedFallback ? [normalizedFallback] : [];
+}
+
+function normalizeStoredProductImage(image) {
+  if (!image || typeof image !== "object") return null;
+
+  const requestedImageKey = cleanSingleLine(image.imageKey, 40);
+  const imageKey = allowedImageKeys.has(requestedImageKey) ? requestedImageKey : "";
+  const imageUrl = cleanSingleLine(image.imageUrl, 500);
+  const imageData = typeof image.imageData === "string" ? image.imageData.trim() : "";
+
+  if (!imageKey && !imageUrl && !imageData) return null;
+
+  return {
+    imageKey,
+    imageUrl,
+    imageData,
   };
 }

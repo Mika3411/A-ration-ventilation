@@ -35,6 +35,7 @@ export async function createDatabaseSchema(pool) {
       image_key TEXT NOT NULL DEFAULT 'ductFanYka',
       image_url TEXT NOT NULL DEFAULT '',
       image_data TEXT NOT NULL DEFAULT '',
+      images JSONB NOT NULL DEFAULT '[]'::jsonb,
       featured BOOLEAN NOT NULL DEFAULT FALSE,
       active BOOLEAN NOT NULL DEFAULT TRUE,
       sort_order INTEGER NOT NULL DEFAULT 0,

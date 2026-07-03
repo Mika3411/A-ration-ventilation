@@ -11,6 +11,7 @@ import {
   Plus,
   Save,
   Search,
+  Star,
   Trash2,
   X,
 } from "lucide-react";
@@ -33,6 +34,7 @@ import {
   getAdminProductPayload,
   isAdminProductInStatusFilter,
   maxAdminImageFileSize,
+  maxAdminProductImages,
   sortAdminProducts,
 } from "./productForm.js";
 
@@ -274,6 +276,114 @@ export function AdminProductsManager({ onProductsChanged }) {
     }));
   }
 
+  async function importProductImages(event) {
+    const files = Array.from(event.target.files || []);
+    event.target.value = "";
+
+    if (!files.length) return;
+
+    const availableSlots = maxAdminProductImages - form.images.length;
+    if (availableSlots <= 0 || files.length > availableSlots) {
+      setMessage(`Maximum ${maxAdminProductImages} photos par galerie.`);
+      return;
+    }
+
+    try {
+      const images = await readAdminImageFiles(files);
+
+      setForm((currentForm) => {
+        const nextImages = [...currentForm.images, ...images].slice(0, maxAdminProductImages);
+        return syncPrimaryProductImage(currentForm, nextImages);
+      });
+      setMessage(
+        `${files.length} photo${files.length > 1 ? "s" : ""} ajoutée${
+          files.length > 1 ? "s" : ""
+        }. Pensez à enregistrer le produit.`,
+      );
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Impossible d'importer les photos.");
+    }
+  }
+
+  function removeProductImage(index) {
+    setForm((currentForm) => {
+      const nextImages = currentForm.images.filter((_, imageIndex) => imageIndex !== index);
+      return syncPrimaryProductImage(currentForm, nextImages);
+    });
+  }
+
+  function makeProductImagePrimary(index) {
+    setForm((currentForm) => {
+      const nextImages = moveImageToFront(currentForm.images, index);
+      return syncPrimaryProductImage(currentForm, nextImages);
+    });
+  }
+
+  async function importProductOptionImages(optionIndex, event) {
+    const files = Array.from(event.target.files || []);
+    event.target.value = "";
+
+    if (!files.length) return;
+
+    const currentImages = form.options[optionIndex]?.images || [];
+    const availableSlots = maxAdminProductImages - currentImages.length;
+    if (availableSlots <= 0 || files.length > availableSlots) {
+      setMessage(`Maximum ${maxAdminProductImages} photos par galerie.`);
+      return;
+    }
+
+    try {
+      const images = await readAdminImageFiles(files);
+
+      setForm((currentForm) => ({
+        ...currentForm,
+        options: currentForm.options.map((option, index) =>
+          index === optionIndex
+            ? {
+                ...option,
+                images: [...option.images, ...images].slice(0, maxAdminProductImages),
+              }
+            : option,
+        ),
+      }));
+      setMessage(
+        `${files.length} photo${files.length > 1 ? "s" : ""} de variante ajoutée${
+          files.length > 1 ? "s" : ""
+        }. Pensez à enregistrer le produit.`,
+      );
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Impossible d'importer les photos.");
+    }
+  }
+
+  function removeProductOptionImage(optionIndex, imageIndex) {
+    setForm((currentForm) => ({
+      ...currentForm,
+      options: currentForm.options.map((option, index) =>
+        index === optionIndex
+          ? {
+              ...option,
+              images: option.images.filter((_, currentImageIndex) => currentImageIndex !== imageIndex),
+            }
+          : option,
+      ),
+    }));
+  }
+
+  function makeProductOptionImagePrimary(optionIndex, imageIndex) {
+    setForm((currentForm) => ({
+      ...currentForm,
+      options: currentForm.options.map((option, index) =>
+        index === optionIndex
+          ? {
+              ...option,
+              images: moveImageToFront(option.images, imageIndex),
+            }
+          : option,
+      ),
+    }));
+  }
+
   function addQuantityDiscount() {
     setForm((currentForm) => ({
       ...currentForm,
@@ -300,42 +410,6 @@ export function AdminProductsManager({ onProductsChanged }) {
         (_, discountIndex) => discountIndex !== index,
       ),
     }));
-  }
-
-  async function importProductImage(event) {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-
-    if (!file) return;
-
-    if (!file.type.startsWith("image/")) {
-      setMessage("Merci d'importer un fichier image.");
-      return;
-    }
-
-    if (file.size > maxAdminImageFileSize) {
-      setMessage("L'image ne doit pas dépasser 1 Mo.");
-      return;
-    }
-
-    try {
-      const imageData = await readFileAsDataUrl(file);
-
-      if (typeof imageData !== "string") {
-        throw new Error("Impossible de lire l'image.");
-      }
-
-      setForm((currentForm) => ({
-        ...currentForm,
-        imageData,
-        imagePreview: imageData,
-        imageFileName: file.name,
-        imageUrl: "",
-      }));
-      setMessage("Image importée. Pensez à enregistrer le produit.");
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Impossible d'importer l'image.");
-    }
   }
 
   async function saveProduct(event) {
@@ -663,31 +737,21 @@ export function AdminProductsManager({ onProductsChanged }) {
                     inputMode="numeric"
                   />
                 </label>
-                <label className="admin-wide-field">
+                <div className="admin-wide-field">
                   <AdminFieldLabel
-                    label="Image produit"
-                    help="Image importée pour ce produit. Elle remplace l'image actuelle après enregistrement."
+                    label="Photos produit"
+                    help="La première photo est utilisée comme image principale. Les variantes sans photo utilisent ces photos."
                   />
-                  <div className="admin-image-import">
-                    <div className="admin-image-preview">
-                      {form.imagePreview ? (
-                        <img src={form.imagePreview} alt="" />
-                      ) : (
-                        <ImagePlus size={34} />
-                      )}
-                    </div>
-                    <div className="admin-image-import-copy">
-                      <strong>{form.imageFileName || "Importer une image"}</strong>
-                      <span>PNG, JPG, WebP ou GIF jusqu'à 1 Mo.</span>
-                      <input
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp,image/gif"
-                        onChange={importProductImage}
-                        disabled={isSaving}
-                      />
-                    </div>
-                  </div>
-                </label>
+                  <AdminImageGalleryField
+                    addLabel="Ajouter des photos produit"
+                    emptyText="Aucune photo importée. L'image catalogue par défaut sera utilisée."
+                    images={form.images}
+                    isSaving={isSaving}
+                    onImport={importProductImages}
+                    onMakePrimary={makeProductImagePrimary}
+                    onRemove={removeProductImage}
+                  />
+                </div>
                 <label className="admin-wide-field">
                   <AdminFieldLabel
                     label="Description"
@@ -780,6 +844,23 @@ export function AdminProductsManager({ onProductsChanged }) {
                                 }
                               />
                             </label>
+                          </div>
+                          <div className="admin-variant-images">
+                            <AdminFieldLabel
+                              label="Photos de variante"
+                              help="Si la variante n'a aucune photo, elle reprend les photos principales du produit."
+                            />
+                            <AdminImageGalleryField
+                              addLabel="Ajouter des photos à cette variante"
+                              emptyText="Photos principales utilisées par défaut."
+                              images={option.images}
+                              isSaving={isSaving}
+                              onImport={(event) => importProductOptionImages(index, event)}
+                              onMakePrimary={(imageIndex) =>
+                                makeProductOptionImagePrimary(index, imageIndex)
+                              }
+                              onRemove={(imageIndex) => removeProductOptionImage(index, imageIndex)}
+                            />
                           </div>
                         </article>
                       ))}
@@ -917,4 +998,125 @@ export function AdminProductsManager({ onProductsChanged }) {
           </div>
         </>
   );
+}
+
+function AdminImageGalleryField({
+  addLabel,
+  emptyText,
+  images,
+  isSaving,
+  onImport,
+  onMakePrimary,
+  onRemove,
+}) {
+  const imageCount = Array.isArray(images) ? images.length : 0;
+  const canAddImages = imageCount < maxAdminProductImages;
+
+  return (
+    <div className="admin-image-gallery">
+      <div className="admin-image-gallery-list">
+        {imageCount > 0 ? (
+          images.map((image, index) => (
+            <figure
+              className="admin-image-card"
+              key={`${image.imageFileName || image.imageUrl || image.imageKey || "image"}-${index}`}
+            >
+              <div className="admin-image-preview">
+                {image.imagePreview ? <img src={image.imagePreview} alt="" /> : <ImagePlus size={28} />}
+              </div>
+              <figcaption>{index === 0 ? "Principale" : `Photo ${index + 1}`}</figcaption>
+              <div className="admin-image-card-actions">
+                <button
+                  type="button"
+                  onClick={() => onMakePrimary(index)}
+                  disabled={isSaving || index === 0}
+                  aria-label={`Définir la photo ${index + 1} comme principale`}
+                  title="Définir comme principale"
+                >
+                  <Star size={15} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onRemove(index)}
+                  disabled={isSaving}
+                  aria-label={`Supprimer la photo ${index + 1}`}
+                  title="Supprimer"
+                >
+                  <Trash2 size={15} />
+                </button>
+              </div>
+            </figure>
+          ))
+        ) : (
+          <p className="admin-image-empty">{emptyText}</p>
+        )}
+      </div>
+      <label className="admin-image-add-button">
+        <ImagePlus size={18} />
+        <span>{addLabel}</span>
+        <small>
+          {imageCount}/{maxAdminProductImages} · PNG, JPG, WebP ou GIF jusqu'à 1 Mo.
+        </small>
+        <input
+          type="file"
+          accept="image/png,image/jpeg,image/webp,image/gif"
+          multiple
+          onChange={onImport}
+          disabled={isSaving || !canAddImages}
+        />
+      </label>
+    </div>
+  );
+}
+
+async function readAdminImageFiles(files) {
+  const images = [];
+
+  for (const file of files) {
+    if (!file.type.startsWith("image/")) {
+      throw new Error("Merci d'importer uniquement des fichiers image.");
+    }
+
+    if (file.size > maxAdminImageFileSize) {
+      throw new Error("Chaque image ne doit pas dépasser 1 Mo.");
+    }
+
+    const imageData = await readFileAsDataUrl(file);
+
+    if (typeof imageData !== "string") {
+      throw new Error("Impossible de lire l'image.");
+    }
+
+    images.push({
+      imageKey: "",
+      imageUrl: "",
+      imageData,
+      imagePreview: imageData,
+      imageFileName: file.name,
+    });
+  }
+
+  return images;
+}
+
+function syncPrimaryProductImage(form, images) {
+  const primaryImage = images[0] || {};
+
+  return {
+    ...form,
+    images,
+    imageKey: primaryImage.imageKey || "ductFanYka",
+    imageUrl: primaryImage.imageUrl || "",
+    imageData: primaryImage.imageData || "",
+    imagePreview: primaryImage.imagePreview || primaryImage.imageData || primaryImage.imageUrl || "",
+    imageFileName: primaryImage.imageFileName || "",
+  };
+}
+
+function moveImageToFront(images, index) {
+  if (!Array.isArray(images) || index <= 0 || index >= images.length) return images || [];
+
+  const nextImages = [...images];
+  const [selectedImage] = nextImages.splice(index, 1);
+  return [selectedImage, ...nextImages];
 }

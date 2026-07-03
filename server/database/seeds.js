@@ -15,11 +15,12 @@ export async function seedDefaultShopProducts(pool) {
           image_key,
           image_url,
           image_data,
+          images,
           featured,
           active,
           sort_order
         )
-        VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb, $8, $9, $10, $11, $12, $13)
+        VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb, $8, $9, $10, $11::jsonb, $12, $13, $14)
         ON CONFLICT (slug) DO NOTHING
       `,
       [
@@ -33,6 +34,7 @@ export async function seedDefaultShopProducts(pool) {
         product.imageKey,
         product.imageUrl,
         product.imageData || "",
+        JSON.stringify(product.images || []),
         product.featured,
         product.active,
         product.sortOrder,

@@ -637,16 +637,18 @@ export const productImageOptions = [
 
 export const defaultProducts = defaultShopProducts.map(normalizeProduct);
 
-export function resolveProductImage(product) {
-  return product.imageData || product.imageUrl || productImageByKey[product.imageKey] || ductFanYka;
+export function resolveProductImage(image) {
+  return image?.imageData || image?.imageUrl || productImageByKey[image?.imageKey] || ductFanYka;
 }
 
 export function normalizeProduct(product) {
-  const options = normalizeProductOptions(product);
+  const images = normalizeProductImages(product);
+  const options = normalizeProductOptions(product, images);
   const optionAmounts = options.map((option) => option.amount);
   const fallbackAmount = optionAmounts.length ? Math.min(...optionAmounts) : 0;
   const amount = Number.parseInt(product.amount, 10);
   const normalizedAmount = Number.isInteger(amount) ? amount : fallbackAmount;
+  const primaryImage = images[0] || normalizeProductImage(product);
 
   return {
     ...product,
@@ -656,28 +658,54 @@ export function normalizeProduct(product) {
     description: product.description || product.text || "",
     options,
     quantityDiscounts: normalizeQuantityDiscounts(product.quantityDiscounts),
-    imageKey: product.imageKey || "ductFanYka",
-    imageUrl: product.imageUrl || "",
-    imageData: product.imageData || "",
-    image: resolveProductImage(product),
+    images,
+    imageKey: primaryImage.imageKey || "ductFanYka",
+    imageUrl: primaryImage.imageUrl || "",
+    imageData: primaryImage.imageData || "",
+    image: primaryImage.src,
     featured: product.featured === true,
     active: product.active !== false,
     sortOrder: Number.parseInt(product.sortOrder, 10) || 0,
   };
 }
 
-function normalizeProductOptions(product) {
+function normalizeProductImage(image) {
+  const normalizedImage = {
+    imageKey: image?.imageKey || "",
+    imageUrl: image?.imageUrl || "",
+    imageData: image?.imageData || "",
+  };
+
+  return {
+    ...normalizedImage,
+    src: resolveProductImage(normalizedImage),
+  };
+}
+
+function normalizeProductImages(product) {
+  const sourceImages = Array.isArray(product?.images) ? product.images : [];
+  const images = sourceImages.map(normalizeProductImage).filter((image) => image.src);
+
+  if (images.length > 0) return images;
+
+  return [normalizeProductImage(product)];
+}
+
+function normalizeProductOptions(product, productImages) {
   if (!Array.isArray(product.options)) return [];
 
   return product.options
-    .map((option, index) => normalizeProductOption(option, product.slug, index))
+    .map((option, index) => normalizeProductOption(option, product.slug, index, productImages))
     .filter(Boolean);
 }
 
-function normalizeProductOption(option, productSlug, index) {
+function normalizeProductOption(option, productSlug, index, productImages) {
   const amount = Number.parseInt(option?.amount, 10);
   const label = String(option?.label || option?.name || "").trim();
   const slug = String(option?.slug || `${productSlug}-option-${index + 1}`).trim();
+  const customImages = Array.isArray(option?.images)
+    ? option.images.map(normalizeProductImage).filter((image) => image.src)
+    : [];
 
   if (!label || !slug || !Number.isInteger(amount) || amount < 0) return null;
 
@@ -689,6 +717,8 @@ function normalizeProductOption(option, productSlug, index) {
     price: option?.price || formatEuro(amount),
     bgn: String(option?.bgn || "").trim(),
     description: String(option?.description || "").trim(),
+    images: customImages.length ? customImages : productImages,
+    hasCustomImages: customImages.length > 0,
   };
 }
 

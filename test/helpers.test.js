@@ -154,6 +154,7 @@ test("normalizeProductInput nettoie et valide un produit admin", () => {
         bgn: " 180,00 BGN ",
         description: " Modèle compact ",
         value: "diametre-200",
+        images: [{ imageUrl: " https://example.com/fan-200.webp " }],
       },
       { label: "250", amount: "10226" },
       { label: "", amount: "" },
@@ -182,6 +183,13 @@ test("normalizeProductInput nettoie et valide un produit admin", () => {
         price: "92,03 €",
         bgn: "180,00 BGN",
         description: "Modèle compact",
+        images: [
+          {
+            imageKey: "",
+            imageUrl: "https://example.com/fan-200.webp",
+            imageData: "",
+          },
+        ],
       },
       {
         label: "250",
@@ -191,6 +199,7 @@ test("normalizeProductInput nettoie et valide un produit admin", () => {
         price: "102,26 €",
         bgn: "",
         description: "",
+        images: [],
       },
     ],
     quantityDiscounts: [
@@ -206,6 +215,13 @@ test("normalizeProductInput nettoie et valide un produit admin", () => {
     imageKey: "axialFanDraf",
     imageUrl: "https://example.com/fan.webp",
     imageData: "data:image/png;base64,aGVsbG8=",
+    images: [
+      {
+        imageKey: "axialFanDraf",
+        imageUrl: "https://example.com/fan.webp",
+        imageData: "data:image/png;base64,aGVsbG8=",
+      },
+    ],
     featured: true,
     active: false,
     sortOrder: 30,

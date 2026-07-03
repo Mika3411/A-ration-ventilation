@@ -13,6 +13,7 @@ export const adminProductSortOptions = [
 ];
 const adminProductCollator = new Intl.Collator("fr", { numeric: true, sensitivity: "base" });
 export const maxAdminImageFileSize = 1 * 1024 * 1024;
+export const maxAdminProductImages = 8;
 export const adminProductStatusFilters = [
   { value: "active", label: "Actifs" },
   { value: "archived", label: "Archivé" },
@@ -30,6 +31,7 @@ export const emptyAdminProductForm = {
   imageData: "",
   imagePreview: "",
   imageFileName: "",
+  images: [],
   featured: false,
   active: true,
   sortOrder: "0",
@@ -38,6 +40,9 @@ export const emptyAdminProductForm = {
 export function getAdminProductForm(product) {
   if (!product) return emptyAdminProductForm;
 
+  const images = getAdminProductImageForm(product.images, product);
+  const primaryImage = images[0] || {};
+
   return {
     name: product.name,
     category: product.category,
@@ -45,11 +50,12 @@ export function getAdminProductForm(product) {
     description: product.description || product.text,
     options: getAdminProductOptionForm(product.options),
     quantityDiscounts: getAdminQuantityDiscountForm(product.quantityDiscounts),
-    imageKey: product.imageKey || "ductFanYka",
-    imageUrl: product.imageUrl || "",
-    imageData: product.imageData || "",
-    imagePreview: product.image || product.imageData || product.imageUrl || "",
+    imageKey: primaryImage.imageKey || product.imageKey || "ductFanYka",
+    imageUrl: primaryImage.imageUrl || product.imageUrl || "",
+    imageData: primaryImage.imageData || product.imageData || "",
+    imagePreview: primaryImage.imagePreview || product.image || product.imageData || product.imageUrl || "",
     imageFileName: "",
+    images,
     featured: product.featured === true,
     active: product.active !== false,
     sortOrder: String(product.sortOrder || 0),
@@ -75,7 +81,22 @@ function getAdminProductOptionForm(options) {
     description: option.description || "",
     slug: option.slug || "",
     value: option.value || "",
+    images: option.hasCustomImages ? getAdminProductImageForm(option.images) : [],
   }));
+}
+
+function getAdminProductImageForm(images, fallbackImage) {
+  const sourceImages = Array.isArray(images) && images.length ? images : [fallbackImage].filter(Boolean);
+
+  return sourceImages
+    .map((image) => ({
+      imageKey: image?.imageKey || "",
+      imageUrl: image?.imageUrl || "",
+      imageData: image?.imageData || "",
+      imagePreview: image?.src || image?.image || image?.imageData || image?.imageUrl || "",
+      imageFileName: "",
+    }))
+    .filter((image) => image.imageKey || image.imageUrl || image.imageData || image.imagePreview);
 }
 
 export function createEmptyQuantityDiscountForm() {
@@ -93,10 +114,18 @@ export function createEmptyProductOptionForm() {
     description: "",
     slug: "",
     value: "",
+    images: [],
   };
 }
 
 export function getAdminProductPayload(form) {
+  const images = getAdminProductPayloadImages(form.images);
+  const primaryImage = images[0] || {
+    imageKey: form.imageKey,
+    imageUrl: form.imageUrl,
+    imageData: form.imageData,
+  };
+
   return {
     name: form.name,
     category: form.category,
@@ -109,6 +138,7 @@ export function getAdminProductPayload(form) {
       description: option.description,
       slug: option.slug,
       value: option.value,
+      images: getAdminProductPayloadImages(option.images),
     })),
     quantityDiscounts: form.quantityDiscounts
       .filter((discount) => String(discount.minQuantity || "").trim() || String(discount.percent || "").trim())
@@ -116,13 +146,27 @@ export function getAdminProductPayload(form) {
         minQuantity: Number.parseInt(discount.minQuantity, 10),
         percent: parseDiscountPercent(discount.percent),
       })),
-    imageKey: form.imageKey,
-    imageUrl: form.imageUrl,
-    imageData: form.imageData,
+    imageKey: primaryImage.imageKey || "ductFanYka",
+    imageUrl: primaryImage.imageUrl || "",
+    imageData: primaryImage.imageData || "",
+    images,
     featured: form.featured,
     active: form.active,
     sortOrder: Number.parseInt(form.sortOrder, 10) || 0,
   };
+}
+
+function getAdminProductPayloadImages(images) {
+  if (!Array.isArray(images)) return [];
+
+  return images
+    .slice(0, maxAdminProductImages)
+    .map((image) => ({
+      imageKey: image?.imageKey || "",
+      imageUrl: image?.imageUrl || "",
+      imageData: image?.imageData || "",
+    }))
+    .filter((image) => image.imageKey || image.imageUrl || image.imageData);
 }
 
 export function isAdminProductInStatusFilter(product, statusFilter) {

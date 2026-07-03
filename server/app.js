@@ -18,7 +18,7 @@ import { createCheckoutRouter, createStripeWebhookRouter } from "./stripe/routes
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const defaultDistPath = path.join(__dirname, "..", "dist");
 const defaultJsonParser = express.json({ limit: "64kb" });
-const adminImageJsonParser = express.json({ limit: "2mb" });
+const adminImageJsonParser = express.json({ limit: "10mb" });
 
 export function createApp({ distPath = defaultDistPath } = {}) {
   const app = express();

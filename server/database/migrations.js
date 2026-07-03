@@ -27,6 +27,11 @@ export async function runDatabaseSchemaMigrations(pool) {
 
   await pool.query(`
     ALTER TABLE shop_products
+    ADD COLUMN IF NOT EXISTS images JSONB NOT NULL DEFAULT '[]'::jsonb
+  `);
+
+  await pool.query(`
+    ALTER TABLE shop_products
     ADD COLUMN IF NOT EXISTS options JSONB NOT NULL DEFAULT '[]'::jsonb
   `);
 

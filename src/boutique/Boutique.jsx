@@ -375,6 +375,11 @@ export function ProductDetailPage({ cartItems, currentPath, onAddToCart, onNavig
   const selectedOption = hasOptions
     ? productOptions.find((option) => option.slug === selectedOptionSlug) || productOptions[0]
     : null;
+  const selectedImages =
+    selectedOption?.images?.length ? selectedOption.images : product.images || [];
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const visibleImageIndex = Math.min(activeImageIndex, Math.max(selectedImages.length - 1, 0));
+  const activeImage = selectedImages[visibleImageIndex]?.src || product.image;
   const selectedCartSlug = selectedOption?.slug || product.slug;
   const selectedAmount = selectedOption?.amount ?? product.amount;
   const selectedUnitAmount = Number.parseInt(selectedAmount, 10);
@@ -399,6 +404,10 @@ export function ProductDetailPage({ cartItems, currentPath, onAddToCart, onNavig
   useEffect(() => {
     setRequestedQuantity("1");
   }, [product.slug]);
+
+  useEffect(() => {
+    setActiveImageIndex(0);
+  }, [product.slug, selectedOptionSlug]);
 
   function updateRequestedQuantity(event) {
     const { value } = event.target;
@@ -425,8 +434,26 @@ export function ProductDetailPage({ cartItems, currentPath, onAddToCart, onNavig
   return (
     <section className="section product-detail-section">
       <div className="container product-detail-layout">
-        <div className="product-detail-media">
-          <img src={product.image} alt={product.name} />
+        <div className="product-detail-gallery">
+          <div className="product-detail-media">
+            <img src={activeImage} alt={product.name} />
+          </div>
+          {selectedImages.length > 1 && (
+            <div className="product-detail-thumbnails" aria-label="Photos du produit">
+              {selectedImages.map((image, index) => (
+                <button
+                  className={index === visibleImageIndex ? "is-selected" : ""}
+                  type="button"
+                  key={`${image.imageUrl || image.imageKey || "image"}-${index}`}
+                  onClick={() => setActiveImageIndex(index)}
+                  aria-label={`Afficher la photo ${index + 1}`}
+                  aria-current={index === visibleImageIndex ? "true" : undefined}
+                >
+                  <img src={image.src} alt="" />
+                </button>
+              ))}
+            </div>
+          )}
         </div>
         <div className="product-detail-copy">
           <RouteLink
