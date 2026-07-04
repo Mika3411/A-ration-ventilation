@@ -57,7 +57,8 @@ function isAllowedRequestOrigin(
 
   if (process.env.NODE_ENV === "production") {
     const siteOrigin = parseOrigin(process.env.SITE_URL);
-    return Boolean(siteOrigin && requestOrigin === siteOrigin);
+    const serverOrigin = getRequestOrigin(request);
+    return Boolean(siteOrigin && (requestOrigin === siteOrigin || requestOrigin === serverOrigin));
   }
 
   if (allowDevelopmentRequestOrigin && requestOrigin === getRequestOrigin(request)) {

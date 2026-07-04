@@ -101,7 +101,7 @@ test("CSRF admin refuse les origines distantes hors production", async () => {
   });
 });
 
-test("CSRF admin accepte uniquement SITE_URL en production", async () => {
+test("CSRF admin accepte SITE_URL et l'origine servie en production", async () => {
   await withEnv(
     { NODE_ENV: "production", SITE_URL: "https://shop.example.com///" },
     async () => {
@@ -110,13 +110,22 @@ test("CSRF admin accepte uniquement SITE_URL en production", async () => {
           referer: "https://shop.example.com/admin/products",
         },
       });
+      const acceptedServedOriginRequest = createMockRequest({
+        headers: {
+          host: "www.aeration-ventilation.fr",
+          origin: "https://www.aeration-ventilation.fr",
+          "x-forwarded-proto": "https",
+        },
+      });
       const rejectedRequest = createMockRequest({
         headers: {
+          host: "shop.example.com",
           origin: "https://localhost:5173",
         },
       });
 
       assert.equal(isAllowedAdminRequestOrigin(acceptedRequest), true);
+      assert.equal(isAllowedAdminRequestOrigin(acceptedServedOriginRequest), true);
       assert.equal(isAllowedAdminRequestOrigin(rejectedRequest), false);
     },
   );
@@ -191,7 +200,7 @@ test("CSRF client refuse les origines distantes hors production", async () => {
   });
 });
 
-test("CSRF client accepte uniquement SITE_URL en production", async () => {
+test("CSRF client accepte SITE_URL et l'origine servie en production", async () => {
   await withEnv(
     { NODE_ENV: "production", SITE_URL: "https://shop.example.com///" },
     async () => {
@@ -199,6 +208,13 @@ test("CSRF client accepte uniquement SITE_URL en production", async () => {
         headers: {
           host: "internal.example.net",
           referer: "https://shop.example.com/boutique",
+        },
+      });
+      const acceptedServedOriginRequest = createMockRequest({
+        headers: {
+          host: "aeration-ventilation.fr",
+          origin: "https://aeration-ventilation.fr",
+          "x-forwarded-proto": "https",
         },
       });
       const rejectedRequest = createMockRequest({
@@ -209,6 +225,7 @@ test("CSRF client accepte uniquement SITE_URL en production", async () => {
       });
 
       assert.equal(isAllowedClientRequestOrigin(acceptedRequest), true);
+      assert.equal(isAllowedClientRequestOrigin(acceptedServedOriginRequest), true);
       assert.equal(isAllowedClientRequestOrigin(rejectedRequest), false);
     },
   );
