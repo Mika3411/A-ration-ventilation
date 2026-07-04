@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ArrowRight, ChevronLeft, ChevronRight, Search, ShoppingCart, X } from "lucide-react";
 
+import { StyledSelect } from "../components/StyledSelect.jsx";
 import { getCategoryPath, slugifyCategory } from "../data/categories.js";
 import { getProductPath } from "../data/products.js";
 import { RouteLink } from "../layout/Layout.jsx";
@@ -61,8 +62,8 @@ export function FeaturedGallery({ cartItems, currentPath, onAddToCart, onNavigat
         <div className="featured-copy">
           <h2 id="featured-title">Produits mis en avant</h2>
           <p>
-            Une mini galerie pour faire défiler les produits clés dès l'accueil et orienter plus
-            vite le visiteur vers les équipements les plus demandés.
+            Retrouvez une sélection de produits demandés pour comparer rapidement les modèles et
+            choisir l'équipement adapté à votre installation.
           </p>
           <div className="featured-controls" aria-label="Contrôles de la galerie">
             <button type="button" onClick={showPrevious} aria-label="Produit précédent">
@@ -541,19 +542,18 @@ export function ProductDetailPage({ cartItems, currentPath, onAddToCart, onNavig
           <h1>{product.name}</h1>
           <p className="product-detail-description">{product.text}</p>
           {hasOptions && (
-            <label className="product-option-field">
+            <div className="product-option-field">
               <span>Modèle</span>
-              <select
+              <StyledSelect
+                ariaLabel="Modèle"
+                options={productOptions.map((option) => ({
+                  label: `${option.label} - ${option.price}`,
+                  value: option.slug,
+                }))}
                 value={selectedCartSlug}
-                onChange={(event) => setSelectedOptionSlug(event.target.value)}
-              >
-                {productOptions.map((option) => (
-                  <option value={option.slug} key={option.slug}>
-                    {option.label} - {option.price}
-                  </option>
-                ))}
-              </select>
-            </label>
+                onChange={setSelectedOptionSlug}
+              />
+            </div>
           )}
           <p
             className="product-detail-price"

@@ -17,7 +17,7 @@ const faviconPngPath = path.join(
   "assets",
   "logo-aeration-ventilation-rounded-384.png",
 );
-const nonIndexableSitemapPaths = new Set(["/admin", "/espace-client"]);
+const nonIndexableSitemapPaths = new Set(["/admin", "/espace-client", "/panier"]);
 const staticSitemapPaths = Object.keys(pageSeo).filter(
   (pathname) => !nonIndexableSitemapPaths.has(pathname),
 );

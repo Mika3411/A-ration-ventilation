@@ -12,16 +12,33 @@ import {
   PrivacyPage,
   TermsPage,
 } from "../pages/ContentPages.jsx";
+import { CartPage } from "../panier/Panier.jsx";
 
 export function RouteView({
+  cartCount,
   cartItems,
+  cartLines,
   categories: productCategories,
+  checkoutMessage,
+  checkoutStatus,
   currentPath,
   onAddToCart,
+  onApplyPromoCode,
+  onCheckout,
+  onClearCart,
+  onDecreaseCartItem,
   onNavigate,
   onProductsChanged,
+  onRemoveCartItem,
+  onRemovePromoCode,
+  paymentNotice,
   products,
   productsLoaded,
+  promoCode,
+  promoMessage,
+  promoMessageType,
+  promoStatus,
+  promoSummary,
 }) {
   const currentProduct = getProductFromPath(currentPath, products);
   const currentCategory = getCategoryFromPath(currentPath, productCategories);
@@ -45,6 +62,32 @@ export function RouteView({
         currentPath={currentPath}
         onNavigate={onNavigate}
         products={products}
+      />
+    );
+  }
+
+  if (currentPath === "/panier") {
+    return (
+      <CartPage
+        cartCount={cartCount}
+        cartLines={cartLines}
+        checkoutMessage={checkoutMessage}
+        checkoutStatus={checkoutStatus}
+        currentPath={currentPath}
+        onApplyPromoCode={onApplyPromoCode}
+        onCheckout={onCheckout}
+        onClearCart={onClearCart}
+        onDecreaseItem={onDecreaseCartItem}
+        onIncreaseItem={onAddToCart}
+        onNavigate={onNavigate}
+        onRemoveItem={onRemoveCartItem}
+        onRemovePromoCode={onRemovePromoCode}
+        paymentNotice={paymentNotice}
+        promoCode={promoCode}
+        promoMessage={promoMessage}
+        promoMessageType={promoMessageType}
+        promoStatus={promoStatus}
+        promoSummary={promoSummary}
       />
     );
   }

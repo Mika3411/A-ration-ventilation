@@ -2,10 +2,11 @@ import { businessIdentity } from "./business.js";
 import { isCategoryPath } from "./categories.js";
 
 const defaultStructuredDataSiteUrl = "https://www.aeration-ventilation.fr";
-const structuredDataExcludedPaths = new Set(["/admin", "/espace-client"]);
+const structuredDataExcludedPaths = new Set(["/admin", "/espace-client", "/panier"]);
 const breadcrumbLabelsByPath = {
   "/": "Accueil",
   "/boutique": "Boutique",
+  "/panier": "Panier",
   "/a-propos": "A propos de nous",
   "/livraison": "Livraison",
   "/contact": "Contact",
@@ -33,6 +34,12 @@ export const pageSeo = {
     title: "Boutique - Aération Ventilation",
     description:
       "Parcourez les ventilateurs, grilles, régulateurs et accessoires pour vos installations de ventilation professionnelles.",
+  },
+  "/panier": {
+    title: "Panier - Aération Ventilation",
+    description:
+      "Vérifiez votre panier Aération Ventilation avant de lancer le paiement sécurisé.",
+    robots: "noindex, nofollow",
   },
   "/a-propos": {
     title: "A Propos De Nous - Aération Ventilation",

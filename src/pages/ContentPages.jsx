@@ -458,10 +458,10 @@ export function TermsPage({ currentPath, onNavigate }) {
               <p>
                 Les produits présentés sont décrits avec leurs caractéristiques essentielles dans la
                 mesure des informations disponibles. Pour les installations techniques, le client
-                reste responsable de communiquer les contraintes du site, le débit attendu, la
-                destination et toute information utile au choix du matériel. Un devis peut être
-                demandé avant commande pour confirmer la compatibilité, les délais et les conditions
-                de livraison.
+                reste responsable de communiquer les contraintes de l'installation, le débit
+                attendu, la destination et toute information utile au choix du matériel. Un devis
+                peut être demandé avant commande pour confirmer la compatibilité, les délais et les
+                conditions de livraison.
               </p>
             </LegalArticle>
 

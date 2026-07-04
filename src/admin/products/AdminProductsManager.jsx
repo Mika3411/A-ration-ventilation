@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 
+import { StyledSelect } from "../../components/StyledSelect.jsx";
 import { normalizeCategories, normalizeProducts } from "../../data/products.js";
 import { AdminCategoriesManager } from "../categories/AdminCategoriesManager.jsx";
 import { AdminFieldLabel, AdminHelpTooltip } from "../components/AdminFieldLabel.jsx";
@@ -500,17 +501,16 @@ export function AdminProductsManager({ onProductsChanged }) {
                   type="search"
                 />
               </label>
-              <label className="admin-product-sort">
+              <div className="admin-product-sort">
                 <ArrowUpDown size={18} />
                 <span className="sr-only">Trier les produits</span>
-                <select value={productSort} onChange={(event) => updateProductSort(event.target.value)}>
-                  {adminProductSortOptions.map((option) => (
-                    <option value={option.value} key={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                <StyledSelect
+                  ariaLabel="Trier les produits"
+                  options={adminProductSortOptions}
+                  value={productSort}
+                  onChange={updateProductSort}
+                />
+              </div>
               <div className="admin-product-status-tabs" aria-label="Filtrer par statut produit">
                 {adminProductStatusFilters.map((filter) => {
                   const productCount =

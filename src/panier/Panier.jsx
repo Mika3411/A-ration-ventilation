@@ -1,18 +1,32 @@
-import { CreditCard, Minus, Plus, Tag, Trash2, X } from "lucide-react";
+import {
+  ArrowLeft,
+  CreditCard,
+  Minus,
+  Plus,
+  ShieldCheck,
+  Tag,
+  Trash2,
+  Truck,
+  X,
+} from "lucide-react";
 import { useState } from "react";
 
+import { RouteLink } from "../layout/Layout.jsx";
 import { formatEuroWithCents } from "../utils/format.js";
 
-export function CartCheckout({
+export function CartPage({
   cartCount,
   cartLines,
   checkoutMessage,
   checkoutStatus,
+  currentPath,
   onApplyPromoCode,
   onCheckout,
   onClearCart,
   onDecreaseItem,
   onIncreaseItem,
+  onNavigate,
+  onRemoveItem,
   onRemovePromoCode,
   paymentNotice,
   promoCode,
@@ -38,133 +52,232 @@ export function CartCheckout({
     await onApplyPromoCode(promoCodeValue);
   }
 
-  if (!hasCartItems && !paymentNotice) return null;
-
   return (
-    <section className="cart-checkout-section" aria-label="Panier et paiement">
-      <div className="container cart-checkout-layout">
+    <section className="section cart-page-section" aria-labelledby="cart-page-title">
+      <div className="container cart-page-shell">
+        <RouteLink
+          className="cart-back-link"
+          currentPath={currentPath}
+          onNavigate={onNavigate}
+          path="/boutique"
+        >
+          <ArrowLeft size={18} />
+          Continuer mes achats
+        </RouteLink>
+        <header className="cart-page-head">
+          <span>Panier</span>
+          <h1 id="cart-page-title">Votre panier</h1>
+          <p>
+            Vérifiez les modèles sélectionnés, ajustez les quantités et lancez le paiement sécurisé.
+          </p>
+        </header>
         {paymentNotice && (
           <p className={`payment-notice payment-notice-${paymentNotice.type}`} role="status">
             {paymentNotice.text}
           </p>
         )}
-        {hasCartItems && (
-          <div className="cart-checkout-panel">
-            <div className="cart-checkout-head">
-              <div>
-                <span>Panier</span>
-                <strong>
-                  {cartCount} article{cartCount > 1 ? "s" : ""}
-                </strong>
+        {hasCartItems ? (
+          <div className="cart-page-layout">
+            <div className="cart-items-panel">
+              <div className="cart-page-toolbar">
+                <div>
+                  <span>Articles</span>
+                  <strong>
+                    {cartCount} article{cartCount > 1 ? "s" : ""}
+                  </strong>
+                </div>
+                <button
+                  className="cart-clear-button"
+                  type="button"
+                  onClick={onClearCart}
+                  aria-label="Vider le panier"
+                >
+                  <Trash2 size={18} />
+                  Vider
+                </button>
+              </div>
+              <div className="cart-page-lines">
+                {cartLines.map(({ discount, lineTotal, product, quantity, unitAmount }) => (
+                  <article className="cart-page-line" key={product.slug}>
+                    <RouteLink
+                      className="cart-line-media"
+                      currentPath={currentPath}
+                      onNavigate={onNavigate}
+                      path={getCartProductPath(product)}
+                      ariaLabel={`Voir ${product.name}`}
+                    >
+                      <img src={product.image} alt="" />
+                    </RouteLink>
+                    <div className="cart-line-copy">
+                      <span>{product.category}</span>
+                      <h2>
+                        <RouteLink
+                          currentPath={currentPath}
+                          onNavigate={onNavigate}
+                          path={getCartProductPath(product)}
+                        >
+                          {product.name}
+                        </RouteLink>
+                      </h2>
+                      {discount && (
+                        <small>Remise quantité -{formatDiscountPercent(discount.percent)}</small>
+                      )}
+                    </div>
+                    <div className="cart-line-unit">
+                      <span>Prix unitaire</span>
+                      <strong>{formatEuroWithCents(unitAmount)}</strong>
+                    </div>
+                    <div className="cart-quantity-controls" aria-label={`Quantité ${product.name}`}>
+                      <button
+                        type="button"
+                        onClick={() => onDecreaseItem(product.slug)}
+                        aria-label={`Retirer un ${product.name}`}
+                      >
+                        <Minus size={16} />
+                      </button>
+                      <span>{quantity}</span>
+                      <button
+                        type="button"
+                        onClick={() => onIncreaseItem(product.slug)}
+                        aria-label={`Ajouter un ${product.name}`}
+                      >
+                        <Plus size={16} />
+                      </button>
+                    </div>
+                    <div className="cart-line-total">
+                      <span>Total ligne</span>
+                      <strong>{formatEuroWithCents(lineTotal)}</strong>
+                    </div>
+                    <button
+                      className="cart-line-remove"
+                      type="button"
+                      onClick={() => onRemoveItem(product.slug)}
+                      aria-label={`Supprimer ${product.name} du panier`}
+                    >
+                      <X size={18} />
+                    </button>
+                  </article>
+                ))}
+              </div>
+            </div>
+            <aside className="cart-summary-panel" aria-label="Résumé de commande">
+              <div className="cart-summary-head">
+                <span>Commande</span>
+                <strong>{formatEuroWithCents(total)}</strong>
+              </div>
+              <form className="cart-promo-form" onSubmit={handlePromoSubmit}>
+                <label>
+                  <span>Code promo</span>
+                  <div>
+                    <Tag size={18} />
+                    <input
+                      value={promoCodeValue}
+                      onChange={(event) => setPromoCodeValue(event.target.value)}
+                      placeholder="Ex : PRO10"
+                      disabled={isApplyingPromoCode}
+                    />
+                  </div>
+                </label>
+                <button type="submit" disabled={isApplyingPromoCode}>
+                  {isApplyingPromoCode ? "Vérification..." : "Appliquer"}
+                </button>
+                {promoCode && (
+                  <p className={hasPromoDiscount ? "cart-promo-applied" : "cart-promo-pending"}>
+                    <span>
+                      {promoCode.code} -{formatDiscountPercent(promoCode.percent)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={onRemovePromoCode}
+                      aria-label="Retirer le code promo"
+                    >
+                      <X size={14} />
+                    </button>
+                  </p>
+                )}
+                {isPromoBelowMinimum && (
+                  <small className="cart-promo-warning">
+                    Valable à partir de {promoCode.minimumAmountLabel}.
+                  </small>
+                )}
+                {promoMessage && (
+                  <small
+                    className={
+                      promoMessageType === "error" ? "cart-promo-error" : "cart-promo-success"
+                    }
+                  >
+                    {promoMessage}
+                  </small>
+                )}
+              </form>
+              <div className="cart-summary-total">
+                <span>Sous-total</span>
+                <em>{formatEuroWithCents(subtotal)}</em>
+                {hasPromoDiscount && (
+                  <>
+                    <span>Code promo</span>
+                    <small>-{formatEuroWithCents(promoDiscountAmount)}</small>
+                  </>
+                )}
+                <span>Livraison</span>
+                <em>Confirmée avant validation</em>
+                <span>Total</span>
+                <strong>{formatEuroWithCents(total)}</strong>
               </div>
               <button
-                className="cart-clear-button"
+                className="button button-primary cart-checkout-button"
                 type="button"
-                onClick={onClearCart}
-                aria-label="Vider le panier"
+                onClick={onCheckout}
+                disabled={isCheckingOut}
               >
-                <Trash2 size={18} />
+                <CreditCard size={18} />
+                {isCheckingOut ? "Ouverture de Stripe..." : "Paiement sécurisé"}
               </button>
-            </div>
-            <div className="cart-lines">
-              {cartLines.map(({ discount, lineTotal, product, quantity }) => (
-                <div className="cart-line" key={product.slug}>
-                  <div>
-                    <strong>{product.name}</strong>
-                    <span>{formatEuroWithCents(lineTotal)}</span>
-                    {discount && (
-                      <small>
-                        Remise quantité -{formatDiscountPercent(discount.percent)}
-                      </small>
-                    )}
-                  </div>
-                  <div className="cart-quantity-controls" aria-label={`Quantité ${product.name}`}>
-                    <button
-                      type="button"
-                      onClick={() => onDecreaseItem(product.slug)}
-                      aria-label={`Retirer un ${product.name}`}
-                    >
-                      <Minus size={16} />
-                    </button>
-                    <span>{quantity}</span>
-                    <button
-                      type="button"
-                      onClick={() => onIncreaseItem(product.slug)}
-                      aria-label={`Ajouter un ${product.name}`}
-                    >
-                      <Plus size={16} />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <form className="cart-promo-form" onSubmit={handlePromoSubmit}>
-              <label>
-                <span>Code promo</span>
-                <div>
-                  <Tag size={18} />
-                  <input
-                    value={promoCodeValue}
-                    onChange={(event) => setPromoCodeValue(event.target.value)}
-                    placeholder="Ex : PRO10"
-                    disabled={isApplyingPromoCode}
-                  />
-                </div>
-              </label>
-              <button type="submit" disabled={isApplyingPromoCode}>
-                {isApplyingPromoCode ? "Vérification..." : "Appliquer"}
-              </button>
-              {promoCode && (
-                <p className={hasPromoDiscount ? "cart-promo-applied" : "cart-promo-pending"}>
-                  <span>
-                    {promoCode.code} -{formatDiscountPercent(promoCode.percent)}
-                  </span>
-                  <button type="button" onClick={onRemovePromoCode} aria-label="Retirer le code promo">
-                    <X size={14} />
-                  </button>
+              {checkoutMessage && (
+                <p className="form-error cart-checkout-message" role="alert">
+                  {checkoutMessage}
                 </p>
               )}
-              {isPromoBelowMinimum && (
-                <small className="cart-promo-warning">
-                  Valable à partir de {promoCode.minimumAmountLabel}.
-                </small>
-              )}
-              {promoMessage && (
-                <small
-                  className={
-                    promoMessageType === "error" ? "cart-promo-error" : "cart-promo-success"
-                  }
-                >
-                  {promoMessage}
-                </small>
-              )}
-            </form>
-            <div className="cart-checkout-total">
-              {hasPromoDiscount && (
-                <>
-                  <span>Sous-total</span>
-                  <em>{formatEuroWithCents(subtotal)}</em>
-                  <span>Code promo</span>
-                  <small>-{formatEuroWithCents(promoDiscountAmount)}</small>
-                </>
-              )}
-              <span>Total</span>
-              <strong>{formatEuroWithCents(total)}</strong>
-            </div>
-            <button
-              className="button button-primary cart-checkout-button"
-              type="button"
-              onClick={onCheckout}
-              disabled={isCheckingOut}
-            >
-              <CreditCard size={18} />
-              {isCheckingOut ? "Ouverture de Stripe..." : "Paiement sécurisé"}
-            </button>
-            {checkoutMessage && (
-              <p className="form-error cart-checkout-message" role="alert">
-                {checkoutMessage}
+              <div className="cart-reassurance">
+                <span>
+                  <ShieldCheck size={18} />
+                  Paiement par Stripe
+                </span>
+                <span>
+                  <Truck size={18} />
+                  Livraison sous 3 à 4 semaines
+                </span>
+              </div>
+            </aside>
+          </div>
+        ) : (
+          <div className="cart-empty-state">
+            <div>
+              <span>0 article</span>
+              <h2>Votre panier est vide</h2>
+              <p>
+                Ajoutez un ventilateur, une grille ou un accessoire depuis la boutique pour préparer
+                votre commande.
               </p>
-            )}
+            </div>
+            <div className="cart-empty-actions">
+              <RouteLink
+                className="button button-primary"
+                currentPath={currentPath}
+                onNavigate={onNavigate}
+                path="/boutique"
+              >
+                Voir la boutique
+              </RouteLink>
+              <RouteLink
+                className="button button-dark"
+                currentPath={currentPath}
+                onNavigate={onNavigate}
+                path="/contact#devis"
+              >
+                Demander un devis
+              </RouteLink>
+            </div>
           </div>
         )}
       </div>
@@ -174,4 +287,8 @@ export function CartCheckout({
 
 function formatDiscountPercent(percent) {
   return Number.isInteger(percent) ? `${percent}%` : `${String(percent).replace(".", ",")}%`;
+}
+
+function getCartProductPath(product) {
+  return `/boutique/${product.parentSlug || product.slug}`;
 }

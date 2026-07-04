@@ -80,11 +80,17 @@ export function Header({ cartCount, currentPath, onNavigate }) {
           ))}
         </nav>
         <div className="header-actions">
-          <div className="cart-indicator" aria-label={`Panier : ${cartLabel}`}>
+          <RouteLink
+            className="cart-indicator"
+            currentPath={currentPath}
+            onNavigate={onNavigate}
+            path="/panier"
+            ariaLabel={`Panier : ${cartLabel}`}
+          >
             <ShoppingCart size={18} />
             <span>Panier</span>
             <strong>{cartCount}</strong>
-          </div>
+          </RouteLink>
           <RouteLink
             className="button button-primary"
             currentPath={currentPath}
@@ -117,11 +123,17 @@ export function Header({ cartCount, currentPath, onNavigate }) {
               {route.label}
             </RouteLink>
           ))}
-          <div className="mobile-cart-indicator" aria-label={`Panier : ${cartLabel}`}>
+          <RouteLink
+            className="mobile-cart-indicator"
+            currentPath={currentPath}
+            onNavigate={(event, path) => closeAndNavigate(event, path)}
+            path="/panier"
+            ariaLabel={`Panier : ${cartLabel}`}
+          >
             <ShoppingCart size={18} />
             <span>Panier</span>
             <strong>{cartCount}</strong>
-          </div>
+          </RouteLink>
           <RouteLink
             className="button button-primary"
             currentPath={currentPath}
@@ -148,7 +160,23 @@ export function Footer({ currentPath, onNavigate }) {
             <a href="/contact" onClick={(event) => onNavigate(event, "/contact")} aria-label="LinkedIn">in</a>
             <a href="/contact" onClick={(event) => onNavigate(event, "/contact")} aria-label="Facebook">f</a>
             <a href="/contact" onClick={(event) => onNavigate(event, "/contact")} aria-label="YouTube">▶</a>
-            <a href="/contact" onClick={(event) => onNavigate(event, "/contact")} aria-label="Instagram">◎</a>
+            <a
+              className="social-logo-link"
+              href="/"
+              onClick={(event) => onNavigate(event, "/")}
+              aria-label="Accueil Aération Ventilation"
+            >
+              <picture>
+                <source srcSet={brandLogoSources.avif} type="image/avif" />
+                <source srcSet={brandLogoSources.webp} type="image/webp" />
+                <img
+                  className="social-logo-image"
+                  src={brandLogoSources.fallback}
+                  alt=""
+                  aria-hidden="true"
+                />
+              </picture>
+            </a>
           </div>
         </div>
         <div>

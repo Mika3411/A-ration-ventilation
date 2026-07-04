@@ -189,8 +189,8 @@ export function createCheckoutRouter() {
             },
           };
         }),
-        success_url: `${origin}/boutique?paiement=succes&session_id={CHECKOUT_SESSION_ID}`,
-        cancel_url: `${origin}/boutique?paiement=annule`,
+        success_url: `${origin}/panier?paiement=succes&session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: `${origin}/panier?paiement=annule`,
         billing_address_collection: "required",
         phone_number_collection: {
           enabled: true,

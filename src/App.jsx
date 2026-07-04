@@ -7,7 +7,6 @@ import { usePaymentNotice } from "./hooks/usePaymentNotice.js";
 import { usePromoCode } from "./hooks/usePromoCode.js";
 import { useShopProducts } from "./hooks/useShopProducts.js";
 import { BackToTop, Footer, Header } from "./layout/Layout.jsx";
-import { CartCheckout } from "./panier/Panier.jsx";
 import { RouteView } from "./router/AppRouter.jsx";
 import { useRouter } from "./router/useRouter.js";
 
@@ -28,6 +27,7 @@ export default function App() {
     clearCart,
     decreaseCartItem,
     lastAddedProduct,
+    removeCartItem,
   } = useCart({ products, productBySlug });
   const {
     activePromoCode,
@@ -77,6 +77,14 @@ export default function App() {
     clearCheckoutMessage();
   }, [clearCart, clearCheckoutMessage, clearPromoCode]);
 
+  const handleRemoveCartItem = useCallback(
+    (productSlug) => {
+      removeCartItem(productSlug);
+      clearCheckoutMessage();
+    },
+    [clearCheckoutMessage, removeCartItem],
+  );
+
   const handleApplyPromoCode = useCallback(
     async (code) => {
       const promoApplied = await applyPromoCode(code);
@@ -91,24 +99,6 @@ export default function App() {
   return (
     <>
       <Header cartCount={cartCount} currentPath={currentPath} onNavigate={navigate} />
-      <CartCheckout
-        cartCount={cartCount}
-        cartLines={cartLines}
-        checkoutMessage={checkoutMessage}
-        checkoutStatus={checkoutStatus}
-        onApplyPromoCode={handleApplyPromoCode}
-        onCheckout={checkout}
-        onClearCart={handleClearCart}
-        onDecreaseItem={handleDecreaseCartItem}
-        onIncreaseItem={handleAddToCart}
-        onRemovePromoCode={clearPromoCode}
-        paymentNotice={paymentNotice}
-        promoCode={promoCode}
-        promoMessage={promoMessage}
-        promoMessageType={promoMessageType}
-        promoStatus={promoStatus}
-        promoSummary={promoSummary}
-      />
       <div className="sr-only" role="status" aria-live="polite">
         {lastAddedProduct
           ? `${lastAddedProduct} ajouté au panier. ${cartCount} article${cartCount > 1 ? "s" : ""} au total.`
@@ -116,14 +106,30 @@ export default function App() {
       </div>
       <main>
         <RouteView
+          cartCount={cartCount}
           cartItems={cartItems}
+          cartLines={cartLines}
           categories={productCategories}
+          checkoutMessage={checkoutMessage}
+          checkoutStatus={checkoutStatus}
           currentPath={currentPath}
           onAddToCart={handleAddToCart}
+          onApplyPromoCode={handleApplyPromoCode}
+          onCheckout={checkout}
+          onClearCart={handleClearCart}
+          onDecreaseCartItem={handleDecreaseCartItem}
           onNavigate={navigate}
           onProductsChanged={refreshProducts}
+          onRemoveCartItem={handleRemoveCartItem}
+          onRemovePromoCode={clearPromoCode}
+          paymentNotice={paymentNotice}
           products={products}
           productsLoaded={productsLoaded}
+          promoCode={promoCode}
+          promoMessage={promoMessage}
+          promoMessageType={promoMessageType}
+          promoStatus={promoStatus}
+          promoSummary={promoSummary}
         />
       </main>
       <Footer currentPath={currentPath} onNavigate={navigate} />

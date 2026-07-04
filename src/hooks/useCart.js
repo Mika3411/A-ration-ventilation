@@ -62,6 +62,16 @@ export function useCart({ products, productBySlug }) {
     });
   }, []);
 
+  const removeCartItem = useCallback((productSlug) => {
+    setCartItems((items) => {
+      if (!items[productSlug]) return items;
+
+      const nextItems = { ...items };
+      delete nextItems[productSlug];
+      return nextItems;
+    });
+  }, []);
+
   const clearCart = useCallback(() => {
     setCartItems({});
   }, []);
@@ -74,5 +84,6 @@ export function useCart({ products, productBySlug }) {
     clearCart,
     decreaseCartItem,
     lastAddedProduct,
+    removeCartItem,
   };
 }

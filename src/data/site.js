@@ -88,7 +88,7 @@ export const reasons = [
 export const deliverySteps = [
   {
     title: "Validation du besoin",
-    text: "nous vérifions le type de produit, le débit d'air attendu et les contraintes du site.",
+    text: "nous vérifions le type de produit, le débit d'air attendu et les contraintes de l'installation.",
   },
   {
     title: "Préparation de la commande",

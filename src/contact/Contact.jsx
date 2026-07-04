@@ -2,14 +2,23 @@ import { useState } from "react";
 
 import { ArrowRight, CheckCircle2, FileText, Mail, MapPin } from "lucide-react";
 
+import { StyledSelect } from "../components/StyledSelect.jsx";
 import { businessIdentity } from "../data/business.js";
 import { googleMapsEmbedUrl } from "../data/site.js";
 
 import { PageHero } from "../layout/PageHero.jsx";
 
+const quoteNeedOptions = [
+  "Ventilateurs industriels",
+  "Ventilation de restaurant",
+  "Grilles de ventilation",
+  "Régulation et accessoires",
+];
+
 export function QuoteSection() {
   const [formStatus, setFormStatus] = useState("idle");
   const [formMessage, setFormMessage] = useState("");
+  const [selectedNeed, setSelectedNeed] = useState(quoteNeedOptions[0]);
   const isSending = formStatus === "sending";
 
   async function handleSubmit(event) {
@@ -35,6 +44,7 @@ export function QuoteSection() {
       }
 
       form.reset();
+      setSelectedNeed(quoteNeedOptions[0]);
       setFormStatus("sent");
       setFormMessage("Merci, votre demande de devis a bien été envoyée.");
     } catch (error) {
@@ -85,15 +95,16 @@ export function QuoteSection() {
               <input name="phone" required placeholder="+33..." autoComplete="tel" />
             </label>
           </div>
-          <label>
-            Besoin
-            <select name="need" defaultValue="Ventilateurs industriels">
-              <option>Ventilateurs industriels</option>
-              <option>Ventilation de restaurant</option>
-              <option>Grilles de ventilation</option>
-              <option>Régulation et accessoires</option>
-            </select>
-          </label>
+          <div className="quote-form-field">
+            <span>Besoin</span>
+            <StyledSelect
+              ariaLabel="Besoin"
+              name="need"
+              options={quoteNeedOptions}
+              value={selectedNeed}
+              onChange={setSelectedNeed}
+            />
+          </div>
           <label>
             Message
             <textarea
