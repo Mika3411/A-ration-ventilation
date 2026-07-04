@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, ChevronLeft, ChevronRight, Search, ShoppingCart } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight, Search, ShoppingCart, X } from "lucide-react";
 
 import { getCategoryPath, slugifyCategory } from "../data/categories.js";
 import { getProductPath } from "../data/products.js";
@@ -167,6 +167,9 @@ export function ProductCard({ currentPath, onNavigate, product }) {
     >
       <div className="product-media">
         <img src={product.image} alt={product.name} loading="lazy" />
+        <span className="product-image-zoom" aria-hidden="true">
+          <Search size={22} />
+        </span>
       </div>
       <div className="product-summary">
         <h3>{product.name}</h3>
@@ -378,6 +381,7 @@ export function ProductDetailPage({ cartItems, currentPath, onAddToCart, onNavig
   const selectedImages =
     selectedOption?.images?.length ? selectedOption.images : product.images || [];
   const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [expandedImageOpen, setExpandedImageOpen] = useState(false);
   const visibleImageIndex = Math.min(activeImageIndex, Math.max(selectedImages.length - 1, 0));
   const activeImage = selectedImages[visibleImageIndex]?.src || product.image;
   const selectedCartSlug = selectedOption?.slug || product.slug;
@@ -409,6 +413,26 @@ export function ProductDetailPage({ cartItems, currentPath, onAddToCart, onNavig
     setActiveImageIndex(0);
   }, [product.slug, selectedOptionSlug]);
 
+  useEffect(() => {
+    if (!expandedImageOpen) return undefined;
+
+    const previousOverflow = document.body.style.overflow;
+
+    function closeOnEscape(event) {
+      if (event.key === "Escape") {
+        setExpandedImageOpen(false);
+      }
+    }
+
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", closeOnEscape);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [expandedImageOpen]);
+
   function updateRequestedQuantity(event) {
     const { value } = event.target;
     if (value === "") {
@@ -431,13 +455,35 @@ export function ProductDetailPage({ cartItems, currentPath, onAddToCart, onNavig
     onAddToCart(selectedCartSlug, requestedQuantityNumber);
   }
 
+  function updateImageZoomOrigin(event) {
+    const image = event.currentTarget.querySelector("img");
+    const rect = image?.getBoundingClientRect() || event.currentTarget.getBoundingClientRect();
+    const x = Math.min(Math.max(((event.clientX - rect.left) / rect.width) * 100, 0), 100);
+    const y = Math.min(Math.max(((event.clientY - rect.top) / rect.height) * 100, 0), 100);
+
+    event.currentTarget.style.setProperty("--zoom-x", `${x}%`);
+    event.currentTarget.style.setProperty("--zoom-y", `${y}%`);
+  }
+
+  function resetImageZoomOrigin(event) {
+    event.currentTarget.style.setProperty("--zoom-x", "50%");
+    event.currentTarget.style.setProperty("--zoom-y", "50%");
+  }
+
   return (
     <section className="section product-detail-section">
       <div className="container product-detail-layout">
         <div className="product-detail-gallery">
-          <div className="product-detail-media">
+          <button
+            className="product-detail-media"
+            type="button"
+            aria-label={`Afficher l'image de ${product.name} en grand`}
+            onClick={() => setExpandedImageOpen(true)}
+            onPointerLeave={resetImageZoomOrigin}
+            onPointerMove={updateImageZoomOrigin}
+          >
             <img src={activeImage} alt={product.name} />
-          </div>
+          </button>
           {selectedImages.length > 1 && (
             <div className="product-detail-thumbnails" aria-label="Photos du produit">
               {selectedImages.map((image, index) => (
@@ -452,6 +498,32 @@ export function ProductDetailPage({ cartItems, currentPath, onAddToCart, onNavig
                   <img src={image.src} alt="" />
                 </button>
               ))}
+            </div>
+          )}
+          {expandedImageOpen && (
+            <div
+              className="product-image-lightbox"
+              role="dialog"
+              aria-modal="true"
+              aria-label={`Image agrandie de ${product.name}`}
+              onClick={() => setExpandedImageOpen(false)}
+            >
+              <button
+                className="product-image-lightbox-close"
+                type="button"
+                aria-label="Fermer l'image agrandie"
+                autoFocus
+                onClick={() => setExpandedImageOpen(false)}
+              >
+                <X size={24} />
+              </button>
+              <figure
+                className="product-image-lightbox-content"
+                onClick={(event) => event.stopPropagation()}
+              >
+                <img src={activeImage} alt={product.name} />
+                <figcaption>{product.name}</figcaption>
+              </figure>
             </div>
           )}
         </div>
