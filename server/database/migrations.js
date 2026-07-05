@@ -59,6 +59,26 @@ export async function runDatabaseSchemaMigrations(pool) {
     ALTER TABLE orders
     ADD COLUMN IF NOT EXISTS seller_notification_sent_at TIMESTAMPTZ
   `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS site_visits (
+      id BIGSERIAL PRIMARY KEY,
+      visit_session_id TEXT NOT NULL,
+      path TEXT NOT NULL DEFAULT '/',
+      referrer TEXT NOT NULL DEFAULT '',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
+
+  await pool.query(`
+    CREATE INDEX IF NOT EXISTS site_visits_created_at_idx
+      ON site_visits (created_at DESC)
+  `);
+
+  await pool.query(`
+    CREATE INDEX IF NOT EXISTS site_visits_session_created_at_idx
+      ON site_visits (visit_session_id, created_at DESC)
+  `);
 }
 
 export async function runDatabaseDataMigrations(pool) {

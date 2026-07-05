@@ -2,6 +2,7 @@ import express from "express";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { createAdminAnalyticsRouter, createPublicAnalyticsRouter } from "./analytics/routes.js";
 import { createAdminAuthRouter } from "./auth/adminAuth.js";
 import { createCustomerAuthRouter } from "./auth/customerAuth.js";
 import { createContactRouter } from "./contact/routes.js";
@@ -38,6 +39,7 @@ export function createApp({ distPath = defaultDistPath } = {}) {
   app.use("/api", createPublicProductsRouter());
   app.use("/api/admin", adminCsrfProtection);
   app.use("/api/auth", clientCsrfProtection);
+  app.use("/api/analytics", clientCsrfProtection);
   app.use("/api/promo-codes", clientCsrfProtection);
   app.use("/api/checkout", clientCsrfProtection);
   app.use("/api/contact", clientCsrfProtection);
@@ -50,6 +52,8 @@ export function createApp({ distPath = defaultDistPath } = {}) {
   app.use("/api/admin", createAdminMembersRouter());
   app.use("/api/admin", createAdminOrdersRouter());
   app.use("/api/admin", createAdminPromoCodesRouter());
+  app.use("/api/admin", createAdminAnalyticsRouter());
+  app.use("/api", createPublicAnalyticsRouter());
   app.use("/api", createPublicPromoCodesRouter());
   app.use("/api", createOrdersRouter());
   app.use("/api", createCheckoutRouter());

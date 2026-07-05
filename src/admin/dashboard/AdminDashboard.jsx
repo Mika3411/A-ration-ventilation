@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { BadgePercent, ClipboardList, LogOut, PackagePlus, Users } from "lucide-react";
+import { BadgePercent, BarChart3, ClipboardList, LogOut, PackagePlus, Users } from "lucide-react";
 
+import { AdminAnalyticsManager } from "../analytics/AdminAnalyticsManager.jsx";
 import { AdminMembersManager } from "../members/AdminMembersManager.jsx";
 import { AdminOrdersManager } from "../orders/AdminOrdersManager.jsx";
 import { AdminProductsManager } from "../products/AdminProductsManager.jsx";
@@ -43,6 +44,14 @@ export function AdminDashboard({ admin, onLogout, onProductsChanged }) {
               Commandes
             </button>
             <button
+              className={activeView === "analytics" ? "is-active" : ""}
+              type="button"
+              onClick={() => setActiveView("analytics")}
+            >
+              <BarChart3 size={18} />
+              Analytics
+            </button>
+            <button
               className={activeView === "promo-codes" ? "is-active" : ""}
               type="button"
               onClick={() => setActiveView("promo-codes")}
@@ -63,6 +72,8 @@ export function AdminDashboard({ admin, onLogout, onProductsChanged }) {
         <AdminMembersManager />
       ) : activeView === "orders" ? (
         <AdminOrdersManager />
+      ) : activeView === "analytics" ? (
+        <AdminAnalyticsManager />
       ) : (
         <AdminPromoCodesManager />
       )}

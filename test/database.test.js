@@ -103,6 +103,10 @@ test("database initialization exécute schéma, migrations et seed dans l'ordre"
   const orderNotificationMigrationIndex = queryIndex(
     "ALTER TABLE orders ADD COLUMN IF NOT EXISTS seller_notification_sent_at",
   );
+  const siteVisitsTableIndex = queryIndex("CREATE TABLE IF NOT EXISTS site_visits");
+  const siteVisitsMigrationIndex = queries.findIndex((query, index) =>
+    index > orderNotificationMigrationIndex && query.sql.includes("CREATE TABLE IF NOT EXISTS site_visits"),
+  );
   const productSeedIndex = queryIndex("INSERT INTO shop_products");
   const customerVerificationDataMigrationIndex = queryIndex(
     "UPDATE customer_accounts SET email_verified_at = COALESCE(email_verified_at, created_at)",
@@ -118,6 +122,8 @@ test("database initialization exécute schéma, migrations et seed dans l'ordre"
   assert.notEqual(emailVerificationIndexIndex, -1);
   assert.notEqual(schemaMigrationIndex, -1);
   assert.notEqual(orderNotificationMigrationIndex, -1);
+  assert.notEqual(siteVisitsTableIndex, -1);
+  assert.notEqual(siteVisitsMigrationIndex, -1);
   assert.notEqual(productSeedIndex, -1);
   assert.notEqual(customerVerificationDataMigrationIndex, -1);
   assert.notEqual(dataMigrationIndex, -1);
@@ -128,6 +134,7 @@ test("database initialization exécute schéma, migrations et seed dans l'ordre"
   assert.ok(emailVerificationMigrationIndex < productSeedIndex);
   assert.ok(schemaMigrationIndex < productSeedIndex);
   assert.ok(orderNotificationMigrationIndex < productSeedIndex);
+  assert.ok(siteVisitsMigrationIndex < productSeedIndex);
   assert.ok(productSeedIndex < dataMigrationIndex);
   assert.ok(customerVerificationDataMigrationIndex < categorySeedIndex);
   assert.ok(dataMigrationIndex < categorySeedIndex);

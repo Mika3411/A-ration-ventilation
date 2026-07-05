@@ -6,6 +6,7 @@ import { usePageSeo } from "./hooks/usePageSeo.js";
 import { usePaymentNotice } from "./hooks/usePaymentNotice.js";
 import { usePromoCode } from "./hooks/usePromoCode.js";
 import { useShopProducts } from "./hooks/useShopProducts.js";
+import { useVisitTracking } from "./hooks/useVisitTracking.js";
 import { BackToTop, Footer, Header } from "./layout/Layout.jsx";
 import { RouteView } from "./router/AppRouter.jsx";
 import { useRouter } from "./router/useRouter.js";
@@ -53,6 +54,7 @@ export default function App() {
   const paymentNotice = usePaymentNotice({ onSuccess: handlePaymentSuccess });
 
   usePageSeo({ currentPath, productCategories, products });
+  useVisitTracking(currentPath);
 
   const handleAddToCart = useCallback(
     (productSlug, quantityToAdd = 1) => {

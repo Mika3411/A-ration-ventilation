@@ -1560,6 +1560,38 @@ test("GET /api/admin/orders atteint la protection admin", async () => {
   });
 });
 
+test("GET /api/admin/analytics atteint la protection admin", async () => {
+  await withEnv({ NODE_ENV: "development", SITE_URL: undefined }, async () => {
+    await withServer(async (baseUrl) => {
+      const response = await fetch(`${baseUrl}/api/admin/analytics`);
+      const body = await response.json();
+
+      assert.equal(response.status, 503);
+      assert.match(body.error, /ADMIN_PASSWORD/);
+    });
+  });
+});
+
+test("POST /api/analytics/visit accepte le suivi public sans base persistante", async () => {
+  await withEnv({ NODE_ENV: "development", SITE_URL: undefined }, async () => {
+    await withServer(async (baseUrl) => {
+      const response = await fetch(`${baseUrl}/api/analytics/visit`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          origin: "http://localhost:5173",
+        },
+        body: JSON.stringify({
+          visitSessionId: "visit-test",
+          path: "/boutique",
+        }),
+      });
+
+      assert.equal(response.status, 204);
+    });
+  });
+});
+
 test("POST /api/admin/login refuse les gros corps JSON standard", async () => {
   await withEnv({ NODE_ENV: "development", SITE_URL: undefined }, async () => {
     await withServer(async (baseUrl) => {
