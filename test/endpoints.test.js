@@ -1548,6 +1548,18 @@ test("POST /api/admin/login accepte localhost et atteint la route admin", async 
   });
 });
 
+test("GET /api/admin/orders atteint la protection admin", async () => {
+  await withEnv({ NODE_ENV: "development", SITE_URL: undefined }, async () => {
+    await withServer(async (baseUrl) => {
+      const response = await fetch(`${baseUrl}/api/admin/orders`);
+      const body = await response.json();
+
+      assert.equal(response.status, 503);
+      assert.match(body.error, /ADMIN_PASSWORD/);
+    });
+  });
+});
+
 test("POST /api/admin/login refuse les gros corps JSON standard", async () => {
   await withEnv({ NODE_ENV: "development", SITE_URL: undefined }, async () => {
     await withServer(async (baseUrl) => {

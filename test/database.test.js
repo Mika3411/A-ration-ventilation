@@ -100,6 +100,9 @@ test("database initialization exécute schéma, migrations et seed dans l'ordre"
     "CREATE INDEX IF NOT EXISTS customer_accounts_email_verification_token_idx",
   );
   const schemaMigrationIndex = queryIndex("ALTER TABLE shop_products ADD COLUMN IF NOT EXISTS image_data");
+  const orderNotificationMigrationIndex = queryIndex(
+    "ALTER TABLE orders ADD COLUMN IF NOT EXISTS seller_notification_sent_at",
+  );
   const productSeedIndex = queryIndex("INSERT INTO shop_products");
   const customerVerificationDataMigrationIndex = queryIndex(
     "UPDATE customer_accounts SET email_verified_at = COALESCE(email_verified_at, created_at)",
@@ -114,6 +117,7 @@ test("database initialization exécute schéma, migrations et seed dans l'ordre"
   assert.notEqual(emailVerificationMigrationIndex, -1);
   assert.notEqual(emailVerificationIndexIndex, -1);
   assert.notEqual(schemaMigrationIndex, -1);
+  assert.notEqual(orderNotificationMigrationIndex, -1);
   assert.notEqual(productSeedIndex, -1);
   assert.notEqual(customerVerificationDataMigrationIndex, -1);
   assert.notEqual(dataMigrationIndex, -1);
@@ -123,6 +127,7 @@ test("database initialization exécute schéma, migrations et seed dans l'ordre"
   assert.ok(emailVerificationMigrationIndex < emailVerificationIndexIndex);
   assert.ok(emailVerificationMigrationIndex < productSeedIndex);
   assert.ok(schemaMigrationIndex < productSeedIndex);
+  assert.ok(orderNotificationMigrationIndex < productSeedIndex);
   assert.ok(productSeedIndex < dataMigrationIndex);
   assert.ok(customerVerificationDataMigrationIndex < categorySeedIndex);
   assert.ok(dataMigrationIndex < categorySeedIndex);

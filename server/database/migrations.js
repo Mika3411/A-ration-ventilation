@@ -54,6 +54,11 @@ export async function runDatabaseSchemaMigrations(pool) {
     ALTER TABLE orders
     ADD COLUMN IF NOT EXISTS stripe_invoice_pdf_url TEXT NOT NULL DEFAULT ''
   `);
+
+  await pool.query(`
+    ALTER TABLE orders
+    ADD COLUMN IF NOT EXISTS seller_notification_sent_at TIMESTAMPTZ
+  `);
 }
 
 export async function runDatabaseDataMigrations(pool) {

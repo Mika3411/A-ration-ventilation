@@ -124,7 +124,7 @@ export async function attachStripeSessionToOrder(orderPublicId, session) {
       session.id,
       getStripeId(session.payment_intent),
       getStripeId(session.customer),
-      JSON.stringify(session.metadata || {}),
+      JSON.stringify(buildStoredStripeMetadata(session)),
       orderPublicId,
     ],
   );
@@ -187,6 +187,7 @@ export async function completeOrderFromCheckoutSession(session) {
       : 0;
   const status = session.payment_status === "paid" ? "paid" : "completed";
   const completedAt = new Date().toISOString();
+  const storedStripeMetadata = buildStoredStripeMetadata(session, metadata);
 
   const updatedByPublicId = await dbPool.query(
     `
@@ -215,7 +216,7 @@ export async function completeOrderFromCheckoutSession(session) {
       session.payment_status || "",
       session.currency || "eur",
       amountTotal,
-      JSON.stringify(metadata),
+      JSON.stringify(storedStripeMetadata),
       completedAt,
       publicId,
     ],
@@ -269,12 +270,52 @@ export async function completeOrderFromCheckoutSession(session) {
       session.currency || "eur",
       amountTotal,
       JSON.stringify(metadataItems),
-      JSON.stringify(metadata),
+      JSON.stringify(storedStripeMetadata),
       completedAt,
     ],
   );
 
   return serializeOrderRow(result.rows[0]);
+}
+
+export async function claimSellerOrderNotification(orderPublicId) {
+  if (!dbPool || !orderPublicId) return null;
+
+  await ensureDatabaseReady();
+  const result = await dbPool.query(
+    `
+      UPDATE orders
+      SET
+        seller_notification_sent_at = NOW(),
+        updated_at = NOW()
+      WHERE public_id = $1
+        AND seller_notification_sent_at IS NULL
+        AND payment_status = 'paid'
+      RETURNING *
+    `,
+    [orderPublicId],
+  );
+
+  return result.rows[0] ? serializeOrderRow(result.rows[0]) : null;
+}
+
+export async function releaseSellerOrderNotification(orderPublicId) {
+  if (!dbPool || !orderPublicId) return null;
+
+  await ensureDatabaseReady();
+  const result = await dbPool.query(
+    `
+      UPDATE orders
+      SET
+        seller_notification_sent_at = NULL,
+        updated_at = NOW()
+      WHERE public_id = $1
+      RETURNING *
+    `,
+    [orderPublicId],
+  );
+
+  return result.rows[0] ? serializeOrderRow(result.rows[0]) : null;
 }
 
 export async function getCustomerOrders(customerPublicId) {
@@ -293,6 +334,28 @@ export async function getCustomerOrders(customerPublicId) {
   );
 
   return result.rows.map(serializeOrderRow);
+}
+
+export class OrdersUnavailableError extends Error {}
+
+export async function getAdminOrders() {
+  await ensureOrdersDatabase();
+
+  const result = await dbPool.query(`
+    SELECT
+      order_row.*,
+      account.first_name AS account_first_name,
+      account.last_name AS account_last_name,
+      account.company AS account_company,
+      account.phone AS account_phone,
+      account.email AS account_email
+    FROM orders order_row
+    LEFT JOIN customer_accounts account
+      ON account.public_id = order_row.customer_public_id
+    ORDER BY order_row.created_at DESC
+  `);
+
+  return result.rows.map(serializeAdminOrderRow);
 }
 
 export function buildStripeOrderMetadata({ order, customer }) {
@@ -356,6 +419,39 @@ function getStripeId(value) {
   return value.id || "";
 }
 
+function buildStoredStripeMetadata(session, metadata = session?.metadata || {}) {
+  const storedMetadata = metadata && typeof metadata === "object" && !Array.isArray(metadata)
+    ? { ...metadata }
+    : {};
+  const checkout = normalizeCheckoutDetails(session);
+
+  if (hasObjectValues(checkout)) {
+    storedMetadata.checkout = checkout;
+  }
+
+  return storedMetadata;
+}
+
+function normalizeCheckoutDetails(session) {
+  const customerDetails = getPlainObject(session?.customer_details);
+  const shippingDetails = getPlainObject(session?.shipping_details);
+  const customer = compactObject({
+    name: cleanSingleLine(customerDetails.name, 180),
+    email: cleanSingleLine(customerDetails.email, 180),
+    phone: cleanSingleLine(customerDetails.phone, 80),
+    address: normalizeAddressDetails(customerDetails.address),
+  });
+  const shipping = compactObject({
+    name: cleanSingleLine(shippingDetails.name, 180),
+    address: normalizeAddressDetails(shippingDetails.address),
+  });
+
+  return compactObject({
+    customer,
+    shipping,
+  });
+}
+
 function normalizeStripeInvoiceDetails(invoice) {
   const invoiceObject = invoice && typeof invoice === "object" ? invoice : {};
 
@@ -367,6 +463,52 @@ function normalizeStripeInvoiceDetails(invoice) {
       ? invoiceObject.metadata
       : {},
   };
+}
+
+function getPlainObject(value) {
+  return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+}
+
+function compactObject(value) {
+  const entries = Object.entries(value).filter(([, entryValue]) => {
+    if (!entryValue) return false;
+    if (typeof entryValue === "object") return hasObjectValues(entryValue);
+    return true;
+  });
+
+  return Object.fromEntries(entries);
+}
+
+function hasObjectValues(value) {
+  return Object.values(getPlainObject(value)).some((entryValue) => {
+    if (!entryValue) return false;
+    if (typeof entryValue === "object") return hasObjectValues(entryValue);
+    return true;
+  });
+}
+
+function normalizeAddressDetails(address) {
+  const addressObject = getPlainObject(address);
+  const normalizedAddress = compactObject({
+    line1: cleanSingleLine(addressObject.line1, 180),
+    line2: cleanSingleLine(addressObject.line2, 180),
+    postalCode: cleanSingleLine(addressObject.postalCode || addressObject.postal_code, 40),
+    city: cleanSingleLine(addressObject.city, 120),
+    state: cleanSingleLine(addressObject.state, 120),
+    country: cleanSingleLine(addressObject.country, 80),
+  });
+
+  return hasObjectValues(normalizedAddress) ? normalizedAddress : null;
+}
+
+async function ensureOrdersDatabase() {
+  if (!dbPool) {
+    throw new OrdersUnavailableError(
+      "La gestion des commandes nécessite DATABASE_URL sur Render Postgres.",
+    );
+  }
+
+  await ensureDatabaseReady();
 }
 
 function serializeOrderRow(row) {
@@ -389,5 +531,45 @@ function serializeOrderRow(row) {
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     completedAt: row.completed_at,
+    sellerNotificationSentAt: row.seller_notification_sent_at,
   };
+}
+
+function serializeAdminOrderRow(row) {
+  const order = serializeOrderRow(row);
+  const firstName = row.account_first_name || "";
+  const lastName = row.account_last_name || "";
+  const stripeMetadata = getPlainObject(row.stripe_metadata);
+  const checkout = getPlainObject(stripeMetadata.checkout);
+  const checkoutCustomer = getPlainObject(checkout.customer);
+  const checkoutShipping = getPlainObject(checkout.shipping);
+  const customerName =
+    cleanSingleLine(checkoutShipping.name, 180) ||
+    cleanSingleLine(checkoutCustomer.name, 180) ||
+    [firstName, lastName].filter(Boolean).join(" ");
+
+  return {
+    ...order,
+    customerId: row.customer_public_id || "",
+    customerEmail:
+      row.customer_email ||
+      cleanSingleLine(checkoutCustomer.email, 180) ||
+      row.account_email ||
+      "",
+    customerName,
+    customerCompany: row.account_company || "",
+    customerPhone: cleanSingleLine(checkoutCustomer.phone, 80) || row.account_phone || "",
+    shippingName: cleanSingleLine(checkoutShipping.name, 180),
+    shippingAddress: formatAddress(normalizeAddressDetails(checkoutShipping.address)),
+  };
+}
+
+function formatAddress(address) {
+  if (!address) return "";
+
+  const postalCity = [address.postalCode, address.city].filter(Boolean).join(" ");
+
+  return [address.line1, address.line2, postalCity, address.state, address.country]
+    .filter(Boolean)
+    .join("\n");
 }

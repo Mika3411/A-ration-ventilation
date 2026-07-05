@@ -103,7 +103,8 @@ export async function createDatabaseSchema(pool) {
       stripe_metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-      completed_at TIMESTAMPTZ
+      completed_at TIMESTAMPTZ,
+      seller_notification_sent_at TIMESTAMPTZ
     );
 
     CREATE INDEX IF NOT EXISTS orders_customer_created_at_idx

@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { BadgePercent, LogOut, PackagePlus, Users } from "lucide-react";
+import { BadgePercent, ClipboardList, LogOut, PackagePlus, Users } from "lucide-react";
 
 import { AdminMembersManager } from "../members/AdminMembersManager.jsx";
+import { AdminOrdersManager } from "../orders/AdminOrdersManager.jsx";
 import { AdminProductsManager } from "../products/AdminProductsManager.jsx";
 import { AdminPromoCodesManager } from "../promoCodes/AdminPromoCodesManager.jsx";
 
@@ -34,6 +35,14 @@ export function AdminDashboard({ admin, onLogout, onProductsChanged }) {
               Membres
             </button>
             <button
+              className={activeView === "orders" ? "is-active" : ""}
+              type="button"
+              onClick={() => setActiveView("orders")}
+            >
+              <ClipboardList size={18} />
+              Commandes
+            </button>
+            <button
               className={activeView === "promo-codes" ? "is-active" : ""}
               type="button"
               onClick={() => setActiveView("promo-codes")}
@@ -52,6 +61,8 @@ export function AdminDashboard({ admin, onLogout, onProductsChanged }) {
         <AdminProductsManager onProductsChanged={onProductsChanged} />
       ) : activeView === "members" ? (
         <AdminMembersManager />
+      ) : activeView === "orders" ? (
+        <AdminOrdersManager />
       ) : (
         <AdminPromoCodesManager />
       )}

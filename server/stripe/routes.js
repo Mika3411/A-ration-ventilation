@@ -13,6 +13,7 @@ import {
   completeOrderFromCheckoutSession,
   createPendingOrder,
 } from "../orders/service.js";
+import { sendSellerOrderPaidNotification } from "../orders/notifications.js";
 import { getApplicablePromoCode } from "../promoCodes/service.js";
 import { normalizeCheckoutItems } from "../products/service.js";
 import { checkoutRateLimiter } from "../security/rateLimit.js";
@@ -56,21 +57,31 @@ export function createStripeWebhookRouter() {
     }
 
     try {
-      if (event.type === "checkout.session.completed") {
+      if (
+        event.type === "checkout.session.completed" ||
+        event.type === "checkout.session.async_payment_succeeded"
+      ) {
         const session = event.data.object;
-        const order = await completeOrderFromCheckoutSession(session);
+        let order = await completeOrderFromCheckoutSession(session);
         const invoice = await getSessionInvoice(session);
 
         if (invoice) {
-          await attachStripeInvoiceToOrder(invoice, {
+          const orderWithInvoice = await attachStripeInvoiceToOrder(invoice, {
             orderPublicId: order?.id || session.metadata?.orderId || "",
             stripeSessionId: session.id,
           });
+
+          if (orderWithInvoice) {
+            order = orderWithInvoice;
+          }
         }
+
+        const sellerNotificationSent = await sendSellerOrderPaidNotification(order, { session });
 
         console.log("Stripe checkout completed:", {
           sessionId: session.id,
           orderId: order?.id || session.metadata?.orderId || "",
+          sellerNotificationSent,
         });
       }
 
@@ -88,7 +99,7 @@ export function createStripeWebhookRouter() {
       response.status(200).json({ received: true });
     } catch (error) {
       console.error("Stripe webhook handling failed:", error);
-      response.status(500).json({ error: "Impossible de persister la commande Stripe." });
+      response.status(500).json({ error: "Impossible de traiter la commande Stripe." });
     }
   });
 
