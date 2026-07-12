@@ -50,7 +50,7 @@ export function buildSellerOrderPaidEmailText({ order, customer = {} }) {
     "Nouvelle commande payée",
     "",
     `Commande: ${getOrderPublicId(order) || "Non renseignée"}`,
-    `Total: ${getOrderTotalLabel(order)}`,
+    `Total TTC: ${getOrderTotalLabel(order)}`,
     `Email client: ${customer.email || order.customerEmail || "Non renseigné"}`,
     "",
     "Client:",
@@ -70,7 +70,7 @@ export function buildSellerOrderPaidEmailText({ order, customer = {} }) {
   } else {
     for (const item of items) {
       lines.push(
-        `${item.quantity} x ${item.name || item.slug || "Produit"} - ${formatEuroAmount(item.lineAmount)}`,
+        `${item.quantity} x ${item.name || item.slug || "Produit"} - ${formatEuroAmountWithTax(item.lineAmount)}`,
       );
     }
   }
@@ -106,7 +106,7 @@ export function buildSellerOrderPaidEmailHtml({ order, customer = {} }) {
                 item.quantity,
               )}</td>
               <td style="padding:8px 10px;border-bottom:1px solid #e6e6e6;text-align:right;">${safeHtml(
-                formatEuroAmount(item.lineAmount),
+                formatEuroAmountWithTax(item.lineAmount),
               )}</td>
             </tr>
           `,
@@ -134,7 +134,7 @@ export function buildSellerOrderPaidEmailHtml({ order, customer = {} }) {
   return `
     <h2>Nouvelle commande payée</h2>
     <p><strong>Commande :</strong> ${safeHtml(getOrderPublicId(order) || "Non renseignée")}</p>
-    <p><strong>Total :</strong> ${safeHtml(getOrderTotalLabel(order))}</p>
+    <p><strong>Total TTC :</strong> ${safeHtml(getOrderTotalLabel(order))}</p>
     <p><strong>Email client :</strong> ${safeHtml(customer.email || order.customerEmail || "Non renseigné")}</p>
 
     <h3>Client</h3>
@@ -152,7 +152,7 @@ export function buildSellerOrderPaidEmailHtml({ order, customer = {} }) {
         <tr>
           <th align="left" style="padding:8px 10px;border-bottom:2px solid #222;">Produit</th>
           <th align="center" style="padding:8px 10px;border-bottom:2px solid #222;">Qté</th>
-          <th align="right" style="padding:8px 10px;border-bottom:2px solid #222;">Total</th>
+          <th align="right" style="padding:8px 10px;border-bottom:2px solid #222;">Total TTC</th>
         </tr>
       </thead>
       <tbody>${itemRows}</tbody>
@@ -215,7 +215,20 @@ function getOrderPublicId(order) {
 }
 
 function getOrderTotalLabel(order) {
-  return cleanSingleLine(order?.total, 80) || formatEuroAmount(Number.parseInt(order?.amountTotal, 10) || 0);
+  return withTaxLabel(
+    cleanSingleLine(order?.total, 80) || formatEuroAmount(Number.parseInt(order?.amountTotal, 10) || 0),
+  );
+}
+
+function formatEuroAmountWithTax(amount) {
+  return withTaxLabel(formatEuroAmount(amount));
+}
+
+function withTaxLabel(value) {
+  const label = cleanSingleLine(value, 80);
+  if (!label || /ttc/i.test(label)) return label;
+
+  return `${label} TTC`;
 }
 
 function getOrderItems(order) {

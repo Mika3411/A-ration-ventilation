@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 
 import { RouteLink } from "../layout/Layout.jsx";
+import { formatEuroWithCentsTtc, withTaxLabel } from "../utils/format.js";
 
 const emptyProfileForm = {
   firstName: "",
@@ -766,7 +767,7 @@ function CustomerOrders({ orders, status }) {
             <article className="customer-order" key={order.id}>
               <div className="customer-order-summary">
                 <div>
-                  <strong>{order.total}</strong>
+                  <strong>{withTaxLabel(order.total)}</strong>
                   <span>{getOrderStatusLabel(order.status)}</span>
                 </div>
                 <small>{formatCustomerDate(order.completedAt || order.createdAt)}</small>
@@ -823,7 +824,7 @@ function formatCustomerDate(value) {
 }
 
 function formatOrderAmount(amount) {
-  return `${Math.round((Number.parseInt(amount, 10) || 0) / 100).toLocaleString("fr-FR")} €`;
+  return formatEuroWithCentsTtc(Number.parseInt(amount, 10) || 0);
 }
 
 function getOrderStatusLabel(status) {

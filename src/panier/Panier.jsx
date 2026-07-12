@@ -12,7 +12,7 @@ import {
 import { useState } from "react";
 
 import { RouteLink } from "../layout/Layout.jsx";
-import { formatEuroWithCents } from "../utils/format.js";
+import { formatEuroWithCents, formatEuroWithCentsTtc, withTaxLabel } from "../utils/format.js";
 
 export function CartPage({
   cartCount,
@@ -69,6 +69,7 @@ export function CartPage({
           <h1 id="cart-page-title">Votre panier</h1>
           <p>
             Vérifiez les modèles sélectionnés, ajustez les quantités et lancez le paiement sécurisé.
+            Les prix sont affichés TTC avec livraison gratuite.
           </p>
         </header>
         {paymentNotice && (
@@ -124,8 +125,8 @@ export function CartPage({
                       )}
                     </div>
                     <div className="cart-line-unit">
-                      <span>Prix unitaire</span>
-                      <strong>{formatEuroWithCents(unitAmount)}</strong>
+                      <span>Prix unitaire TTC</span>
+                      <strong>{formatEuroWithCentsTtc(unitAmount)}</strong>
                     </div>
                     <div className="cart-quantity-controls" aria-label={`Quantité ${product.name}`}>
                       <button
@@ -145,8 +146,8 @@ export function CartPage({
                       </button>
                     </div>
                     <div className="cart-line-total">
-                      <span>Total ligne</span>
-                      <strong>{formatEuroWithCents(lineTotal)}</strong>
+                      <span>Total ligne TTC</span>
+                      <strong>{formatEuroWithCentsTtc(lineTotal)}</strong>
                     </div>
                     <button
                       className="cart-line-remove"
@@ -163,7 +164,7 @@ export function CartPage({
             <aside className="cart-summary-panel" aria-label="Résumé de commande">
               <div className="cart-summary-head">
                 <span>Commande</span>
-                <strong>{formatEuroWithCents(total)}</strong>
+                <strong>{formatEuroWithCentsTtc(total)}</strong>
               </div>
               <form className="cart-promo-form" onSubmit={handlePromoSubmit}>
                 <label>
@@ -197,7 +198,7 @@ export function CartPage({
                 )}
                 {isPromoBelowMinimum && (
                   <small className="cart-promo-warning">
-                    Valable à partir de {promoCode.minimumAmountLabel}.
+                    Valable à partir de {withTaxLabel(promoCode.minimumAmountLabel)}.
                   </small>
                 )}
                 {promoMessage && (
@@ -211,8 +212,8 @@ export function CartPage({
                 )}
               </form>
               <div className="cart-summary-total">
-                <span>Sous-total</span>
-                <em>{formatEuroWithCents(subtotal)}</em>
+                <span>Sous-total TTC</span>
+                <em>{formatEuroWithCentsTtc(subtotal)}</em>
                 {hasPromoDiscount && (
                   <>
                     <span>Code promo</span>
@@ -220,9 +221,9 @@ export function CartPage({
                   </>
                 )}
                 <span>Livraison</span>
-                <em>Confirmée avant validation</em>
-                <span>Total</span>
-                <strong>{formatEuroWithCents(total)}</strong>
+                <em>Gratuite</em>
+                <span>Total TTC</span>
+                <strong>{formatEuroWithCentsTtc(total)}</strong>
               </div>
               <button
                 className="button button-primary cart-checkout-button"
@@ -245,7 +246,11 @@ export function CartPage({
                 </span>
                 <span>
                   <Truck size={18} />
-                  Livraison sous 3 à 4 semaines
+                  Livraison gratuite sous 3 à 4 semaines
+                </span>
+                <span>
+                  <ShieldCheck size={18} />
+                  Prix affichés TTC
                 </span>
               </div>
             </aside>

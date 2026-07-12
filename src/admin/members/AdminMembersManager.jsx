@@ -11,6 +11,7 @@ import {
   UserRound,
 } from "lucide-react";
 
+import { withTaxLabel } from "../../utils/format.js";
 import { formatAdminDate } from "../utils/format.js";
 import { emptyAdminMemberForm, getAdminMemberForm, getAdminMemberPayload } from "./memberForm.js";
 import { fetchAdminMemberDetail, fetchAdminMembers, updateAdminMember } from "./membersApi.js";
@@ -251,8 +252,8 @@ export function AdminMembersManager() {
                 </article>
                 <article>
                   <UserRound size={22} />
-                  <span>Total dépensé</span>
-                  <strong>{selectedMember.totalSpentLabel}</strong>
+                  <span>Total dépensé TTC</span>
+                  <strong>{withTaxLabel(selectedMember.totalSpentLabel)}</strong>
                 </article>
                 <article>
                   <CalendarClock size={22} />
@@ -341,7 +342,7 @@ export function AdminMembersManager() {
                     {memberDetail.orders.map((order) => (
                       <li key={order.id}>
                         <div>
-                          <strong>{order.total}</strong>
+                          <strong>{withTaxLabel(order.total)}</strong>
                           <span>{formatAdminDate(order.createdAt)}</span>
                         </div>
                         <div>

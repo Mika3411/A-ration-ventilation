@@ -12,7 +12,7 @@ import {
   Users,
 } from "lucide-react";
 
-import { formatEuro } from "../../utils/format.js";
+import { withTaxLabel } from "../../utils/format.js";
 import { fetchAdminAnalytics } from "./analyticsApi.js";
 import "./AdminAnalytics.css";
 
@@ -140,8 +140,8 @@ export function AdminAnalyticsManager() {
         <article>
           <TrendingUp size={22} />
           <span>Chiffre d'affaires</span>
-          <strong>{summary.revenueTotalLabel}</strong>
-          <small>{summary.revenue30DaysLabel} sur 30 jours</small>
+          <strong>{withTaxLabel(summary.revenueTotalLabel)}</strong>
+          <small>{withTaxLabel(summary.revenue30DaysLabel)} sur 30 jours</small>
         </article>
         <article>
           <ReceiptText size={22} />
@@ -152,7 +152,7 @@ export function AdminAnalyticsManager() {
         <article>
           <ShoppingBag size={22} />
           <span>Panier moyen</span>
-          <strong>{summary.averageOrderValueLabel}</strong>
+          <strong>{withTaxLabel(summary.averageOrderValueLabel)}</strong>
           <small>{summary.paidOrders30Days} commandes sur 30 jours</small>
         </article>
         <article>
@@ -192,7 +192,7 @@ export function AdminAnalyticsManager() {
                     style={{
                       height: `${getBarHeight(day.revenue, maxDailyRevenue)}%`,
                     }}
-                    title={`${formatAnalyticsDate(day.date)} - ${day.revenueLabel}`}
+                    title={`${formatAnalyticsDate(day.date)} - ${withTaxLabel(day.revenueLabel)}`}
                   />
                   <small>{formatShortDate(day.date)}</small>
                 </div>
@@ -251,7 +251,7 @@ function AnalyticsBreakdownList({ emptyLabel, items, maxRevenue, nameKey }) {
           <div>
             <strong>{item[nameKey]}</strong>
             <span>
-              {item.quantity} article{item.quantity > 1 ? "s" : ""} · {item.revenueLabel}
+              {item.quantity} article{item.quantity > 1 ? "s" : ""} · {withTaxLabel(item.revenueLabel)}
             </span>
           </div>
           <em style={{ width: `${getProgressWidth(item.revenue, maxRevenue)}%` }} />

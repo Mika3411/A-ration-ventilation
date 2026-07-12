@@ -13,7 +13,7 @@ import {
   UserRound,
 } from "lucide-react";
 
-import { formatEuro } from "../../utils/format.js";
+import { formatEuroTtc, withTaxLabel } from "../../utils/format.js";
 import { formatAdminDate } from "../utils/format.js";
 import { normalizeAdminSearchValue } from "../utils/search.js";
 import { fetchAdminOrders } from "./ordersApi.js";
@@ -143,7 +143,7 @@ export function AdminOrdersManager() {
                   <ShoppingBag size={20} />
                 </span>
                 <span>
-                  <strong>{order.total}</strong>
+                  <strong>{withTaxLabel(order.total)}</strong>
                   <small>{getOrderCustomerLabel(order)}</small>
                 </span>
                 <em>{getOrderStatusLabel(order)}</em>
@@ -174,8 +174,8 @@ export function AdminOrdersManager() {
               <div className="admin-member-stats admin-order-stats">
                 <article>
                   <ShoppingBag size={22} />
-                  <span>Total</span>
-                  <strong>{selectedOrder.total}</strong>
+                  <span>Total TTC</span>
+                  <strong>{withTaxLabel(selectedOrder.total)}</strong>
                 </article>
                 <article>
                   <CheckCircle2 size={22} />
@@ -302,8 +302,8 @@ export function AdminOrdersManager() {
           <strong>{ordersSummary.paidCount}</strong>
         </article>
         <article>
-          <span>Total</span>
-          <strong>{formatEuro(ordersSummary.total)}</strong>
+          <span>Total TTC</span>
+          <strong>{formatEuroTtc(ordersSummary.total)}</strong>
         </article>
       </div>
     </section>
@@ -347,9 +347,9 @@ function getOrderItemsCountLabel(order) {
 
 function getOrderItemTotal(item) {
   const lineTotal = Number.parseInt(item.lineTotal, 10);
-  if (Number.isInteger(lineTotal)) return formatEuro(lineTotal);
+  if (Number.isInteger(lineTotal)) return formatEuroTtc(lineTotal);
 
   const amount = Number.parseInt(item.amount, 10);
   const quantity = Number.parseInt(item.quantity, 10) || 0;
-  return Number.isInteger(amount) ? formatEuro(amount * quantity) : "Non renseigné";
+  return Number.isInteger(amount) ? formatEuroTtc(amount * quantity) : "Non renseigné";
 }

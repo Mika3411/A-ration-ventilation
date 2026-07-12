@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { BadgePercent, Save, Search, Trash2 } from "lucide-react";
 
+import { withTaxLabel } from "../../utils/format.js";
 import { AdminFieldLabel, AdminHelpTooltip } from "../components/AdminFieldLabel.jsx";
 import { formatAdminPercent } from "../utils/format.js";
 import { normalizeAdminSearchValue } from "../utils/search.js";
@@ -182,7 +183,7 @@ export function AdminPromoCodesManager() {
                   <small>
                     -{formatAdminPercent(promoCode.percent)}
                     {promoCode.minimumAmount > 0
-                      ? ` dès ${promoCode.minimumAmountLabel}`
+                      ? ` dès ${withTaxLabel(promoCode.minimumAmountLabel)}`
                       : " sans minimum"}
                   </small>
                 </span>
@@ -247,8 +248,8 @@ export function AdminPromoCodesManager() {
             </label>
             <label>
               <AdminFieldLabel
-                label="Minimum EUR"
-                help="Montant minimum du panier avant le code promo. Laissez vide pour aucun minimum."
+                label="Minimum panier EUR TTC"
+                help="Montant minimum TTC du panier avant le code promo. Laissez vide pour aucun minimum."
               />
               <input
                 value={form.minimumAmount}
@@ -301,7 +302,7 @@ export function AdminPromoCodesManager() {
               </strong>
               <p>
                 {form.minimumAmount
-                  ? `Valable à partir de ${form.minimumAmount} € de panier.`
+                  ? `Valable à partir de ${form.minimumAmount} € TTC de panier.`
                   : "Valable sans minimum de panier."}
               </p>
             </div>

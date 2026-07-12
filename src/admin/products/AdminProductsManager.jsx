@@ -716,8 +716,8 @@ export function AdminProductsManager({ onProductsChanged }) {
                 </label>
                 <label>
                   <AdminFieldLabel
-                    label="Prix EUR"
-                    help="Prix public en euros. Tu peux utiliser une virgule ou un point."
+                    label="Prix EUR TTC"
+                    help="Prix public TTC en euros. Tu peux utiliser une virgule ou un point."
                   />
                   <input
                     value={form.amount}
@@ -808,8 +808,8 @@ export function AdminProductsManager({ onProductsChanged }) {
                             </label>
                             <label>
                               <AdminFieldLabel
-                                label="Prix EUR"
-                                help="Prix de cette variante en euros. Tu peux utiliser une virgule ou un point."
+                                label="Prix EUR TTC"
+                                help="Prix TTC de cette variante en euros. Tu peux utiliser une virgule ou un point."
                               />
                               <input
                                 value={option.amount}

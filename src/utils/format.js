@@ -23,3 +23,18 @@ export function formatEuro(amount) {
 export function formatEuroWithCents(amount) {
   return normalizeEuroSpaces(euroFormatterWithCents.format(amount / 100));
 }
+
+export function withTaxLabel(price) {
+  const value = String(price || "").trim();
+  if (!value || /ttc/i.test(value) || /sur demande/i.test(value)) return value;
+
+  return `${value} TTC`;
+}
+
+export function formatEuroTtc(amount) {
+  return withTaxLabel(formatEuro(amount));
+}
+
+export function formatEuroWithCentsTtc(amount) {
+  return withTaxLabel(formatEuroWithCents(amount));
+}

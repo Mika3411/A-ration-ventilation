@@ -7,7 +7,11 @@ import {
   readStoredCartItems,
   sanitizeCartItems,
 } from "../src/panier/cart.js";
-import { formatEuroWithCents } from "../src/utils/format.js";
+import {
+  formatEuroWithCents,
+  formatEuroWithCentsTtc,
+  withTaxLabel,
+} from "../src/utils/format.js";
 import { buildOrderSnapshot } from "../server/orders/service.js";
 
 const products = [
@@ -228,6 +232,13 @@ test("getCartLines transforme une option produit en ligne achetable", () => {
 test("formatEuroWithCents garde deux décimales dans le panier", () => {
   assert.equal(formatEuroWithCents(5880), "58,80 €");
   assert.equal(formatEuroWithCents(24900), "249,00 €");
+});
+
+test("withTaxLabel ajoute TTC sans doublon", () => {
+  assert.equal(withTaxLabel("58,80 €"), "58,80 € TTC");
+  assert.equal(withTaxLabel("58,80 € TTC"), "58,80 € TTC");
+  assert.equal(withTaxLabel("Prix sur demande"), "Prix sur demande");
+  assert.equal(formatEuroWithCentsTtc(24900), "249,00 € TTC");
 });
 
 test("readStoredCartItems retourne un objet vide hors navigateur", () => {

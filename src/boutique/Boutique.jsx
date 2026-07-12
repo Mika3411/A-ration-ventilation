@@ -6,7 +6,7 @@ import { getCategoryPath, slugifyCategory } from "../data/categories.js";
 import { getProductPath } from "../data/products.js";
 import { RouteLink } from "../layout/Layout.jsx";
 import { getProductCartQuantity } from "../panier/cart.js";
-import { formatEuroWithCents } from "../utils/format.js";
+import { formatEuroWithCentsTtc, withTaxLabel } from "../utils/format.js";
 import {
   getDiscountedUnitAmount,
   getQuantityDiscount,
@@ -17,6 +17,7 @@ import {
 const desktopCatalogProductsPerPage = 9;
 const compactCatalogProductsPerPage = 8;
 const compactCatalogMediaQuery = "(max-width: 1120px)";
+const freeDeliveryLabel = "Livraison gratuite";
 
 export function FeaturedGallery({ cartItems, currentPath, onAddToCart, onNavigate, products }) {
   const [activeIndex, setActiveIndex] = useState(0);
@@ -28,6 +29,7 @@ export function FeaturedGallery({ cartItems, currentPath, onAddToCart, onNavigat
   const activeQuantity = getProductCartQuantity(activeProduct, cartItems);
   const activeProductHasOptions = Boolean(activeProduct?.options?.length);
   const activeProductCanBeAdded = Number.parseInt(activeProduct?.amount, 10) > 0;
+  const activeProductPriceLabel = withTaxLabel(activeProduct?.price);
 
   useEffect(() => {
     setActiveIndex(0);
@@ -85,8 +87,9 @@ export function FeaturedGallery({ cartItems, currentPath, onAddToCart, onNavigat
               <p>{activeProduct.text}</p>
               <div className="featured-product-actions">
                 <p>
-                  À partir de <strong>{activeProduct.price}</strong>
+                  À partir de <strong>{activeProductPriceLabel}</strong>
                 </p>
+                <span className="product-delivery-badge">{freeDeliveryLabel}</span>
                 {activeQuantity > 0 && (
                   <span className="product-quantity">{activeQuantity} dans le panier</span>
                 )}
@@ -156,7 +159,8 @@ export function FeaturedGallery({ cartItems, currentPath, onAddToCart, onNavigat
 
 export function ProductCard({ currentPath, onNavigate, product }) {
   const optionCount = product.options?.length || 0;
-  const priceLabel = optionCount ? `Dès ${product.price}` : product.price;
+  const productPriceLabel = withTaxLabel(product.price);
+  const priceLabel = optionCount ? `Dès ${productPriceLabel}` : productPriceLabel;
 
   return (
     <RouteLink
@@ -177,6 +181,7 @@ export function ProductCard({ currentPath, onNavigate, product }) {
         <p className="product-card-price" aria-label={`Prix ${priceLabel}`}>
           {priceLabel}
         </p>
+        <p className="product-card-delivery">{freeDeliveryLabel}</p>
         {optionCount > 0 && (
           <p className="product-card-options">
             {optionCount} modèle{optionCount > 1 ? "s" : ""}
@@ -390,6 +395,7 @@ export function ProductDetailPage({ cartItems, currentPath, onAddToCart, onNavig
   const selectedUnitAmount = Number.parseInt(selectedAmount, 10);
   const selectedProductCanBeAdded = selectedUnitAmount > 0;
   const displayedPrice = selectedOption?.price || product.price;
+  const displayedPriceWithTax = withTaxLabel(displayedPrice);
   const requestedQuantityNumber = normalizeCartQuantity(requestedQuantity);
   const activeDiscount = getQuantityDiscount(product.quantityDiscounts, requestedQuantityNumber);
   const discountedUnitAmount = getDiscountedUnitAmount(
@@ -398,8 +404,8 @@ export function ProductDetailPage({ cartItems, currentPath, onAddToCart, onNavig
     product.quantityDiscounts,
   );
   const totalPrice = selectedProductCanBeAdded
-    ? formatEuroWithCents(discountedUnitAmount * requestedQuantityNumber)
-    : displayedPrice;
+    ? formatEuroWithCentsTtc(discountedUnitAmount * requestedQuantityNumber)
+    : displayedPriceWithTax;
   const quantity = cartItems[selectedCartSlug] || 0;
 
   useEffect(() => {
@@ -547,7 +553,7 @@ export function ProductDetailPage({ cartItems, currentPath, onAddToCart, onNavig
               <StyledSelect
                 ariaLabel="Modèle"
                 options={productOptions.map((option) => ({
-                  label: `${option.label} - ${option.price}`,
+                  label: `${option.label} - ${withTaxLabel(option.price)}`,
                   value: option.slug,
                 }))}
                 value={selectedCartSlug}
@@ -559,16 +565,20 @@ export function ProductDetailPage({ cartItems, currentPath, onAddToCart, onNavig
             className="product-detail-price"
             aria-label={
               hasOptions
-                ? `Prix du modèle ${displayedPrice}`
+                ? `Prix du modèle TTC ${displayedPriceWithTax}`
                 : selectedProductCanBeAdded
-                  ? `Prix unitaire ${displayedPrice}`
-                  : `Tarif ${displayedPrice}`
+                  ? `Prix unitaire TTC ${displayedPriceWithTax}`
+                  : `Tarif ${displayedPriceWithTax}`
             }
           >
             <span>
-              {hasOptions ? "Prix du modèle" : selectedProductCanBeAdded ? "Prix unitaire" : "Tarif"}
+              {hasOptions
+                ? "Prix du modèle TTC"
+                : selectedProductCanBeAdded
+                  ? "Prix unitaire TTC"
+                  : "Tarif"}
             </span>
-            <strong>{displayedPrice}</strong>
+            <strong>{displayedPriceWithTax}</strong>
           </p>
           {selectedOption?.bgn && (
             <p className="product-option-note">Prix catalogue : {selectedOption.bgn}</p>
@@ -589,7 +599,7 @@ export function ProductDetailPage({ cartItems, currentPath, onAddToCart, onNavig
                 />
               </label>
               <p className="product-total-price" id="product-total-price" aria-live="polite">
-                <span>Total</span>
+                <span>Total TTC</span>
                 <strong>{totalPrice}</strong>
               </p>
               {activeDiscount && (
@@ -597,10 +607,6 @@ export function ProductDetailPage({ cartItems, currentPath, onAddToCart, onNavig
                   Remise quantité : -{formatDiscountPercent(activeDiscount.percent)}
                 </p>
               )}
-            </div>
-          )}
-          <div className="product-detail-actions">
-            {selectedProductCanBeAdded ? (
               <button
                 className="button button-primary product-detail-cart-button"
                 type="button"
@@ -609,7 +615,10 @@ export function ProductDetailPage({ cartItems, currentPath, onAddToCart, onNavig
                 <ShoppingCart size={18} />
                 Ajouter au panier
               </button>
-            ) : (
+            </div>
+          )}
+          {!selectedProductCanBeAdded && (
+            <div className="product-detail-actions">
               <RouteLink
                 className="button button-primary product-detail-cart-button"
                 currentPath={currentPath}
@@ -619,14 +628,14 @@ export function ProductDetailPage({ cartItems, currentPath, onAddToCart, onNavig
                 Demander un devis
                 <ArrowRight size={18} />
               </RouteLink>
-            )}
-            {selectedProductCanBeAdded && quantity > 0 && (
-              <span className="product-quantity">
-                {quantity} dans le panier
-              </span>
-            )}
-          </div>
+            </div>
+          )}
+          {selectedProductCanBeAdded && quantity > 0 && (
+            <span className="product-quantity">{quantity} dans le panier</span>
+          )}
           <div className="product-detail-meta" aria-label="Informations produit">
+            <span>Livraison gratuite incluse</span>
+            <span>Prix affichés TTC</span>
             <span>Livraison 3 à 4 semaines</span>
             <span>France, Belgique et Suisse</span>
           </div>
