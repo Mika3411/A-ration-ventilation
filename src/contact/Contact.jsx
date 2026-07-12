@@ -74,7 +74,7 @@ export function QuoteSection() {
             </span>
             <span>
               <CheckCircle2 size={18} />
-              Livraison incluse dans le prix
+              Prix TTC, livraison gratuite
             </span>
           </div>
         </div>
@@ -137,7 +137,7 @@ export function ContactIntro() {
         <article>
           <MapPin size={36} />
           <h2>Adresse</h2>
-          <p>{businessIdentity.address}</p>
+          <p>Société immatriculée en Bulgarie, demandes traitées par écrit pour la France, la Belgique et la Suisse.</p>
         </article>
         <article>
           <FileText size={36} />
@@ -150,6 +150,17 @@ export function ContactIntro() {
           <p>contact@aeration-ventilation.fr</p>
         </article>
       </div>
+      <div className="contact-trust-note">
+        <CheckCircle2 size={28} />
+        <div>
+          <h2>Un suivi écrit pour les projets France, Belgique et Suisse</h2>
+          <p>
+            Aération Ventilation est exploitée par DIXESTWEST Ltd, société immatriculée en
+            Bulgarie. Les demandes de devis, commandes et suivis pour la France, la Belgique et la
+            Suisse sont traités par écrit afin de garder des informations claires sur chaque projet.
+          </p>
+        </div>
+      </div>
     </section>
   );
 }
@@ -161,9 +172,9 @@ export function GoogleMapSection() {
         <div className="map-copy">
           <h2 id="map-title">Adresse de la société</h2>
           <p>
-            Le site est exploité par DIXESTWEST Ltd, société immatriculée en Bulgarie. Les demandes,
-            devis et suivis de commande sont traités par écrit afin de garder des informations
-            claires sur chaque projet.
+            DIXESTWEST Ltd est immatriculée en Bulgarie et exploite Aération Ventilation pour les
+            demandes professionnelles en France, Belgique et Suisse. Les échanges sont centralisés
+            par écrit pour sécuriser les dimensions, les débits, les délais et le suivi de commande.
           </p>
           <div className="map-contact-list">
             <span>

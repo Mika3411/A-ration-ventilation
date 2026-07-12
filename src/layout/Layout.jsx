@@ -105,13 +105,15 @@ export function Header({ cartCount, currentPath, onNavigate }) {
           className="icon-button menu-toggle"
           type="button"
           aria-label={menuOpen ? "Fermer le menu" : "Ouvrir le menu"}
+          aria-controls="mobile-navigation"
+          aria-expanded={menuOpen}
           onClick={() => setMenuOpen((open) => !open)}
         >
           {menuOpen ? <X size={24} /> : <Menu size={24} />}
         </button>
       </div>
       {menuOpen && (
-        <nav className="mobile-nav" aria-label="Navigation mobile">
+        <nav className="mobile-nav" id="mobile-navigation" aria-label="Navigation mobile">
           {routes.map((route) => (
             <RouteLink
               activeOnCategory={route.path === "/boutique"}

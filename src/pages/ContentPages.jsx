@@ -147,7 +147,12 @@ export function DeliveryDetails({ currentPath, onNavigate }) {
     <section className="section delivery-section">
       <div className="container delivery-layout">
         <div>
-          <h2>Livraison sous 3 à 4 semaines</h2>
+          <h2>Livraison gratuite sous 3 à 4 semaines</h2>
+          <p>
+            La livraison standard est offerte pour les zones desservies. Les prix affichés sur la
+            boutique sont TTC, hors demande spécifique, destination particulière ou contrainte de
+            transport exceptionnelle confirmée avant validation.
+          </p>
           <p>
             Les délais varient selon le produit, les quantités et la destination. L'équipe vous
             confirme les conditions avant validation pour éviter les surprises sur chantier.
@@ -187,7 +192,7 @@ export function DeliveryDetails({ currentPath, onNavigate }) {
   );
 }
 
-const legalUpdatedAt = "29 juin 2026";
+const legalUpdatedAt = "5 juillet 2026";
 
 function LegalSummary({ items, title }) {
   return (
@@ -406,8 +411,10 @@ export function TermsPage({ currentPath, onNavigate }) {
             title="À retenir"
             items={[
               "Les commandes sont validées après confirmation du panier et paiement sécurisé.",
+              "Les prix sont affichés TTC avec livraison standard gratuite.",
               "La livraison est estimée à 3 à 4 semaines selon le produit et la destination.",
-              "Les garanties légales s'appliquent selon la qualité du client et le produit vendu.",
+              "Les retours sont aux frais du client, hors erreur vendeur ou produit non conforme.",
+              "Les moteurs électriques bénéficient d'une garantie commerciale de 6 mois.",
             ]}
           />
           <div className="legal-content">
@@ -463,17 +470,24 @@ export function TermsPage({ currentPath, onNavigate }) {
                 peut être demandé avant commande pour confirmer la compatibilité, les délais et les
                 conditions de livraison.
               </p>
+              <p>
+                Les photos, couleurs, finitions et éléments de design sont présentés à titre
+                indicatif. Certains articles peuvent présenter une couleur, une finition ou un
+                design légèrement différent selon les améliorations du fournisseur, les évolutions
+                de fabrication ou l'arrivée d'un nouveau modèle, sans modification des fonctions
+                essentielles du produit commandé.
+              </p>
             </LegalArticle>
 
             <LegalArticle title="4. Prix">
               <p>
-                Les prix sont indiqués en euros et incluent les frais de livraison standard vers les
-                zones desservies. Aucun supplément de livraison standard n'est ajouté au panier,
-                sauf demande spécifique du client, destination particulière, transport express,
-                contrainte de manutention ou formalité exceptionnelle confirmée avant validation.
-                {legalIdentity.companyName} se réserve le droit de modifier les prix à tout moment,
-                mais le prix applicable est celui confirmé au moment de la commande ou du devis
-                accepté.
+                Les prix sont indiqués en euros toutes taxes comprises (TTC). La livraison standard
+                est gratuite pour les zones desservies et aucun supplément de livraison standard
+                n'est ajouté au panier, sauf demande spécifique du client, destination particulière,
+                transport express, contrainte de manutention ou formalité exceptionnelle confirmée
+                avant validation. {legalIdentity.companyName} se réserve le droit de modifier les
+                prix à tout moment, mais le prix applicable est celui confirmé au moment de la
+                commande ou du devis accepté.
               </p>
             </LegalArticle>
 
@@ -492,8 +506,8 @@ export function TermsPage({ currentPath, onNavigate }) {
                 Les livraisons sont proposées en France, Belgique et Suisse. Le délai indicatif est
                 généralement de 3 à 4 semaines, sous réserve de disponibilité, de validation du
                 paiement, de contraintes transport et de destination. La livraison standard est
-                incluse dans le prix affiché. Le client doit vérifier l'état du colis à réception et
-                signaler rapidement toute anomalie, réserve ou dommage de transport.
+                gratuite et incluse dans le prix TTC affiché. Le client doit vérifier l'état du colis
+                à réception et signaler rapidement toute anomalie, réserve ou dommage de transport.
               </p>
             </LegalArticle>
 
@@ -505,6 +519,13 @@ export function TermsPage({ currentPath, onNavigate }) {
                 personnalisés. Les produits retournés doivent être complets, non installés, non
                 détériorés et dans un état permettant leur remise en vente. Les frais de retour sont
                 à la charge du client, sauf erreur imputable au vendeur ou produit non conforme.
+              </p>
+              <p>
+                Aucun article ne sera repris s'il est détérioré, modifié, incomplet, utilisé pour
+                une application inadaptée ou endommagé à la suite d'un mauvais montage, hors droits
+                légaux applicables en cas de non-conformité ou de vice caché. Tout retour de colis
+                autorisé reste aux frais du client, sauf erreur imputable au vendeur ou produit non
+                conforme.
               </p>
               <p>
                 Pour les clients professionnels, le droit de rétractation ne s'applique pas sauf
@@ -519,6 +540,12 @@ export function TermsPage({ currentPath, onNavigate }) {
                 professionnels bénéficient des garanties prévues par la loi et, le cas échéant, par
                 le fabricant. Toute garantie commerciale ou constructeur est précisée sur le devis,
                 la fiche produit ou les documents fournis avec le produit.
+              </p>
+              <p>
+                Les moteurs électriques bénéficient d'une garantie commerciale de 6 mois à compter
+                de la livraison, sous réserve d'une utilisation adaptée, d'un montage conforme et de
+                l'absence de modification non autorisée. Cette garantie commerciale s'applique sans
+                préjudice des garanties légales obligatoires éventuellement applicables.
               </p>
             </LegalArticle>
 
@@ -612,7 +639,7 @@ export function AboutPage({ currentPath, onNavigate }) {
   return (
     <>
       <PageHero
-        title="A Propos De Nous"
+        title="À propos de nous"
         text="Un interlocuteur spécialisé pour vos équipements de ventilation en France, Belgique et Suisse."
       />
       <AboutIntro currentPath={currentPath} onNavigate={onNavigate} />

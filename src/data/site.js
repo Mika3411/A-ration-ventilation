@@ -7,7 +7,7 @@ export { pageTitles } from "./seo.js";
 export const routes = [
   { label: "Accueil", path: "/" },
   { label: "Boutique", path: "/boutique" },
-  { label: "A Propos De Nous", path: "/a-propos" },
+  { label: "À propos de nous", path: "/a-propos" },
   { label: "Livraison", path: "/livraison" },
   { label: "Contact", path: "/contact" },
   { label: "Espace client", path: "/espace-client" },
@@ -80,8 +80,8 @@ export const reasons = [
   },
   {
     icon: Truck,
-    title: "Livraison sous 3 à 4 semaines",
-    text: "selon le produit et la destination",
+    title: "Livraison gratuite sous 3 à 4 semaines",
+    text: "avec prix affichés TTC, selon le produit et la destination",
   },
 ];
 
@@ -96,6 +96,6 @@ export const deliverySteps = [
   },
   {
     title: "Livraison suivie",
-    text: "la livraison est organisée sous 3 à 4 semaines selon le produit et la destination.",
+    text: "la livraison gratuite est organisée sous 3 à 4 semaines selon le produit et la destination.",
   },
 ];

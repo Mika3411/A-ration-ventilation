@@ -33,12 +33,12 @@ export const pageSeo = {
   "/boutique": {
     title: "Boutique - Aération Ventilation",
     description:
-      "Parcourez les ventilateurs, grilles, régulateurs et accessoires pour vos installations de ventilation professionnelles.",
+      "Parcourez les ventilateurs, grilles, régulateurs et accessoires avec prix TTC et livraison gratuite.",
   },
   "/panier": {
     title: "Panier - Aération Ventilation",
     description:
-      "Vérifiez votre panier Aération Ventilation avant de lancer le paiement sécurisé.",
+      "Vérifiez votre panier Aération Ventilation avec prix TTC et livraison gratuite avant le paiement sécurisé.",
     robots: "noindex, nofollow",
   },
   "/a-propos": {
@@ -49,7 +49,7 @@ export const pageSeo = {
   "/livraison": {
     title: "Livraison - Aération Ventilation",
     description:
-      "Consultez les étapes de livraison Aération Ventilation pour les équipements commandés en France, Belgique et Suisse.",
+      "Consultez les étapes de livraison gratuite Aération Ventilation pour les équipements commandés en France, Belgique et Suisse.",
   },
   "/contact": {
     title: "Contact - Aération Ventilation",
@@ -103,8 +103,8 @@ export function getProductSeo(product) {
   const name = cleanSeoText(product?.name, "Produit");
   const summary = cleanSeoText(product?.description || product?.text, "");
   const description = summary
-    ? `${summary} Disponible chez Aération Ventilation avec conseil pour vos projets professionnels.`
-    : `${name} pour installations de ventilation professionnelles, avec conseil et livraison par Aération Ventilation.`;
+    ? `${summary} Disponible chez Aération Ventilation avec prix TTC, livraison gratuite et conseil pour vos projets professionnels.`
+    : `${name} pour installations de ventilation professionnelles, avec prix TTC, livraison gratuite et conseil par Aération Ventilation.`;
 
   return {
     title: `${name} - Aération Ventilation`,
