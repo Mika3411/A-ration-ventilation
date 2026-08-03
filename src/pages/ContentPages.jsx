@@ -439,7 +439,7 @@ export function TermsPage({ currentPath, onNavigate }) {
                     label: "Numéro d'immatriculation",
                     value: legalIdentity.registrationNumber,
                   },
-                  { label: "Numéro de TVA", value: legalIdentity.vatNumber, pending: true },
+                  { label: "Numéro de TVA", value: legalIdentity.vatNumber },
                   { label: "Email", value: legalIdentity.email },
                   ...(legalIdentity.phone
                     ? [{ label: "Téléphone", value: legalIdentity.phone }]

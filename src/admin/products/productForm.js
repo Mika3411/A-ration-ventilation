@@ -37,8 +37,18 @@ export const emptyAdminProductForm = {
   sortOrder: "0",
 };
 
+export function createEmptyAdminProductForm(overrides = {}) {
+  return {
+    ...emptyAdminProductForm,
+    options: [],
+    quantityDiscounts: [],
+    images: [],
+    ...overrides,
+  };
+}
+
 export function getAdminProductForm(product) {
-  if (!product) return emptyAdminProductForm;
+  if (!product) return createEmptyAdminProductForm();
 
   const images = getAdminProductImageForm(product.images, product);
   const primaryImage = images[0] || {};

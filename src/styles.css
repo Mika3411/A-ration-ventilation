@@ -2262,7 +2262,14 @@ select option:disabled {
 }
 
 .admin-product-list-head button {
-  width: 44px;
+  width: auto;
+  padding: 0 12px;
+}
+
+.admin-product-list-head button.is-active {
+  border-color: rgba(255, 122, 31, 0.54);
+  background: rgba(255, 122, 31, 0.14);
+  color: var(--orange);
 }
 
 .admin-delete-button {

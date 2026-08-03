@@ -28,9 +28,9 @@ import {
   adminProductsPerPage,
   adminProductSortOptions,
   adminProductStatusFilters,
+  createEmptyAdminProductForm,
   createEmptyProductOptionForm,
   createEmptyQuantityDiscountForm,
-  emptyAdminProductForm,
   getAdminProductForm,
   getAdminProductPayload,
   isAdminProductInStatusFilter,
@@ -39,10 +39,30 @@ import {
   sortAdminProducts,
 } from "./productForm.js";
 
+const newProductSelection = "__new_product__";
+
+function createNewAdminProductForm(products) {
+  return createEmptyAdminProductForm({
+    sortOrder: String((products.length + 1) * 10),
+  });
+}
+
+function preserveNewAdminProductForm(currentForm, products) {
+  return {
+    ...createNewAdminProductForm(products),
+    ...currentForm,
+    options: Array.isArray(currentForm.options) ? currentForm.options : [],
+    quantityDiscounts: Array.isArray(currentForm.quantityDiscounts)
+      ? currentForm.quantityDiscounts
+      : [],
+    images: Array.isArray(currentForm.images) ? currentForm.images : [],
+  };
+}
+
 export function AdminProductsManager({ onProductsChanged }) {
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
-  const [form, setForm] = useState(emptyAdminProductForm);
+  const [form, setForm] = useState(() => createEmptyAdminProductForm());
   const [productPage, setProductPage] = useState(1);
   const [productQuery, setProductQuery] = useState("");
   const [productSort, setProductSort] = useState("manual");
@@ -52,7 +72,11 @@ export function AdminProductsManager({ onProductsChanged }) {
   const [selectedSlug, setSelectedSlug] = useState("");
   const [status, setStatus] = useState("loading");
   const [message, setMessage] = useState("");
-  const selectedProduct = products.find((product) => product.slug === selectedSlug);
+  const isCreatingProduct = selectedSlug === newProductSelection;
+  const selectedProduct = isCreatingProduct
+    ? null
+    : products.find((product) => product.slug === selectedSlug);
+  const isNewProductForm = isCreatingProduct || !selectedProduct;
   const adminCategories = useMemo(() => normalizeCategories(categories, products), [categories, products]);
   const isSaving = status === "saving";
   const selectedProductCategorySet = useMemo(
@@ -156,22 +180,25 @@ export function AdminProductsManager({ onProductsChanged }) {
       const statusVisibleProducts = loadedProducts.filter((product) =>
         isAdminProductInStatusFilter(product, nextStatusFilter),
       );
-      const nextProduct =
-        statusVisibleProducts.find((product) => product.slug === nextSelectedSlug) ||
-        statusVisibleProducts[0] ||
-        null;
+      const shouldKeepNewProductForm = nextSelectedSlug === newProductSelection;
+      const nextProduct = shouldKeepNewProductForm
+        ? null
+        : statusVisibleProducts.find((product) => product.slug === nextSelectedSlug) ||
+          statusVisibleProducts[0] ||
+          null;
 
       setProducts(loadedProducts);
       setCategories(loadedCategories);
-      setSelectedSlug(nextProduct?.slug || "");
-      setForm(
-        nextProduct
+      setSelectedSlug(shouldKeepNewProductForm ? newProductSelection : nextProduct?.slug || "");
+      setForm((currentForm) => {
+        if (shouldKeepNewProductForm) {
+          return preserveNewAdminProductForm(currentForm, loadedProducts);
+        }
+
+        return nextProduct
           ? getAdminProductForm(nextProduct)
-          : {
-              ...emptyAdminProductForm,
-              sortOrder: String((loadedProducts.length + 1) * 10),
-            },
-      );
+          : createNewAdminProductForm(loadedProducts);
+      });
       setStatus("ready");
     } catch (error) {
       setStatus("error");
@@ -186,16 +213,13 @@ export function AdminProductsManager({ onProductsChanged }) {
   }
 
   function createNewProduct() {
-    setSelectedSlug("");
+    setSelectedSlug(newProductSelection);
     setProductQuery("");
     setProductStatusFilter("active");
     setSelectedProductCategories([]);
     setIsCategoryFilterOpen(false);
     setProductPage(1);
-    setForm({
-      ...emptyAdminProductForm,
-      sortOrder: String((products.length + 1) * 10),
-    });
+    setForm(createNewAdminProductForm(products));
     setMessage("");
   }
 
@@ -214,10 +238,7 @@ export function AdminProductsManager({ onProductsChanged }) {
     setForm(
       nextProduct
         ? getAdminProductForm(nextProduct)
-        : {
-            ...emptyAdminProductForm,
-            sortOrder: String((products.length + 1) * 10),
-          },
+        : createNewAdminProductForm(products),
     );
     setProductPage(1);
     setIsCategoryFilterOpen(false);
@@ -419,7 +440,10 @@ export function AdminProductsManager({ onProductsChanged }) {
     setMessage("");
 
     try {
-      const payload = await saveAdminProduct(selectedSlug, getAdminProductPayload(form));
+      const payload = await saveAdminProduct(
+        isNewProductForm ? "" : selectedSlug,
+        getAdminProductPayload(form),
+      );
 
       const nextStatusFilter = payload.product?.active === false ? "archived" : "active";
 
@@ -487,8 +511,15 @@ export function AdminProductsManager({ onProductsChanged }) {
             <aside className="admin-product-list" aria-label="Produits administrables">
               <div className="admin-product-list-head">
                 <h2>Produits</h2>
-                <button type="button" onClick={createNewProduct} aria-label="Ajouter un produit">
+                <button
+                  className={isCreatingProduct ? "is-active" : ""}
+                  type="button"
+                  onClick={createNewProduct}
+                  aria-label="Ajouter un produit"
+                  aria-pressed={isCreatingProduct}
+                >
                   <PackagePlus size={20} />
+                  <span>Ajouter</span>
                 </button>
               </div>
               <label className="admin-product-search">
@@ -664,11 +695,11 @@ export function AdminProductsManager({ onProductsChanged }) {
             <form className="admin-product-form" onSubmit={saveProduct}>
               <div className="admin-form-head">
                 <div>
-                  <span>{selectedSlug ? selectedSlug : "nouveau-produit"}</span>
-                  <h2>{selectedSlug ? "Modifier le produit" : "Ajouter un produit"}</h2>
+                  <span>{isNewProductForm ? "nouveau-produit" : selectedSlug}</span>
+                  <h2>{isNewProductForm ? "Ajouter un produit" : "Modifier le produit"}</h2>
                 </div>
                 <div className="admin-form-actions">
-                  {selectedSlug && selectedProduct?.active !== false && (
+                  {!isNewProductForm && selectedProduct?.active !== false && (
                     <button
                       className="admin-delete-button"
                       type="button"

@@ -8,7 +8,7 @@ export const businessIdentity = {
   address:
     "UPI 1-237, village de Slaveykovo, 9247, municipalité de Provadiya, région de Varna, Bulgarie",
   registrationNumber: "EIK 208231623",
-  vatNumber: "À compléter",
+  vatNumber: "BG208231623",
   publicationDirector: "Cédric Sanjuan",
   host: "À compléter",
   mediator: "À compléter",
