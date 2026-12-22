@@ -8,6 +8,15 @@ import {
 } from "../helpers.js";
 import { allowedImageKeys, defaultShopCategories, defaultShopProducts } from "./defaultProducts.js";
 import {
+  getProductImageHash,
+  isProductImageData,
+  parseProductImagePath,
+  productImageLookupSql,
+  productListColumnsSql,
+  productPricingColumnsSql,
+  replaceImageDataWithPath,
+} from "./images.js";
+import {
   maxCartQuantity,
   maxDiscountPercent,
   minDiscountQuantity,
@@ -16,7 +25,8 @@ import {
 
 const maxProductImageDataLength = 1_500_000;
 const maxProductImageCount = 8;
-const productImageDataPattern = /^data:image\/(png|jpe?g|webp|gif);base64,[a-z0-9+/=]+$/i;
+const productListCacheMaxAgeMs = 60 * 60 * 1000;
+const productListCache = new Map();
 
 let memoryShopProducts = defaultShopProducts.map((product, index) => ({
   id: index + 1,
@@ -40,17 +50,15 @@ export async function getPublicProducts() {
       .map(serializeMemoryProduct);
   }
 
-  await ensureDatabaseReady();
-  const result = await dbPool.query(
+  return getCachedProductList(
+    "public",
     `
-      SELECT *
-      FROM shop_products
-      WHERE active = TRUE
-      ORDER BY sort_order ASC, name ASC
+      SELECT ${productListColumnsSql}
+      FROM shop_products p
+      WHERE p.active = TRUE
+      ORDER BY p.sort_order ASC, p.name ASC
     `,
   );
-
-  return result.rows.map(serializeProductRow);
 }
 
 export async function getAdminProducts() {
@@ -58,19 +66,120 @@ export async function getAdminProducts() {
     return memoryShopProducts.sort(sortProducts).map(serializeMemoryProduct);
   }
 
+  return getCachedProductList(
+    "admin",
+    `
+      SELECT ${productListColumnsSql}
+      FROM shop_products p
+      ORDER BY p.sort_order ASC, p.category ASC, p.name ASC
+    `,
+  );
+}
+
+// Les visites simultanées partagent la même lecture de la base au lieu d'en lancer une chacune.
+function getCachedProductList(cacheKey, sql) {
+  const cached = productListCache.get(cacheKey);
+  if (cached && Date.now() - cached.loadedAt < productListCacheMaxAgeMs) return cached.products;
+
+  const entry = { loadedAt: Date.now() };
+  entry.products = (async () => {
+    await ensureDatabaseReady();
+    const result = await dbPool.query(sql);
+    return result.rows.map(serializeProductRow);
+  })();
+  entry.products.catch(() => {
+    if (productListCache.get(cacheKey) === entry) productListCache.delete(cacheKey);
+  });
+  productListCache.set(cacheKey, entry);
+
+  return entry.products;
+}
+
+function clearProductListCache() {
+  productListCache.clear();
+}
+
+async function getProductsForPricing() {
+  if (!dbPool) return getPublicProducts();
+
   await ensureDatabaseReady();
   const result = await dbPool.query(
     `
-      SELECT *
-      FROM shop_products
-      ORDER BY sort_order ASC, category ASC, name ASC
+      SELECT ${productPricingColumnsSql}
+      FROM shop_products p
+      WHERE p.active = TRUE
+      ORDER BY p.sort_order ASC, p.name ASC
     `,
   );
 
   return result.rows.map(serializeProductRow);
 }
 
-export async function createProduct(productInput) {
+export async function getProductImageData(slug, imageHash) {
+  if (!dbPool) {
+    const product = memoryShopProducts.find((entry) => entry.slug === slug);
+    if (!product) return "";
+
+    const images = [
+      product,
+      ...(product.images || []),
+      ...(product.options || []).flatMap((option) => option.images || []),
+    ];
+    const image = images.find(
+      (entry) => entry.imageData && getProductImageHash(entry.imageData) === imageHash,
+    );
+
+    return image?.imageData || "";
+  }
+
+  await ensureDatabaseReady();
+  const result = await dbPool.query(productImageLookupSql, [slug, imageHash]);
+  return result.rows[0]?.data || "";
+}
+
+// L'administration renvoie l'adresse des photos déjà enregistrées : on remet leur contenu.
+async function restoreStoredImages(productInput) {
+  const contentByPath = new Map();
+
+  async function restoreImage(image) {
+    const storedImage = parseProductImagePath(image.imageData);
+    if (!storedImage) return image;
+
+    if (!contentByPath.has(image.imageData)) {
+      const content = await getProductImageData(storedImage.slug, storedImage.imageHash);
+
+      if (!content) {
+        throw new ProductInputError(
+          "Une photo de ce produit a changé entre-temps. Rechargez la page avant d'enregistrer.",
+        );
+      }
+
+      contentByPath.set(image.imageData, content);
+    }
+
+    return { ...image, imageData: contentByPath.get(image.imageData) };
+  }
+
+  async function restoreImages(images) {
+    const restoredImages = [];
+    for (const image of images || []) restoredImages.push(await restoreImage(image));
+    return restoredImages;
+  }
+
+  const options = [];
+  for (const option of productInput.options || []) {
+    options.push({ ...option, images: await restoreImages(option.images) });
+  }
+
+  return {
+    ...(await restoreImage(productInput)),
+    images: await restoreImages(productInput.images),
+    options,
+  };
+}
+
+export async function createProduct(receivedProductInput) {
+  const productInput = await restoreStoredImages(receivedProductInput);
   const baseSlug = slugify(productInput.name);
 
   if (!dbPool) {
@@ -131,10 +240,13 @@ export async function createProduct(productInput) {
     ],
   );
 
+  clearProductListCache();
   return serializeProductRow(result.rows[0]);
 }
 
-export async function updateProduct(slug, productInput) {
+export async function updateProduct(slug, receivedProductInput) {
+  const productInput = await restoreStoredImages(receivedProductInput);
+
   if (!dbPool) {
     await ensureCategoryExists(productInput.category);
     const productIndex = memoryShopProducts.findIndex((product) => product.slug === slug);
@@ -194,6 +306,7 @@ export async function updateProduct(slug, productInput) {
     ],
   );
 
+  clearProductListCache();
   return result.rows[0] ? serializeProductRow(result.rows[0]) : null;
 }
 
@@ -221,6 +334,7 @@ export async function deleteProduct(slug) {
     `,
     [slug],
   );
+  clearProductListCache();
   return result.rowCount > 0;
 }
 
@@ -228,7 +342,7 @@ export async function normalizeCheckoutItems(rawItems) {
   if (!Array.isArray(rawItems)) return [];
 
   const quantitiesBySlug = new Map();
-  const products = await getPublicProducts();
+  const products = await getProductsForPricing();
   const checkoutProducts = getCheckoutProducts(products);
   const productBySlug = new Map(checkoutProducts.map((product) => [product.slug, product]));
 
@@ -450,6 +564,7 @@ export async function renameCategory(categoryInput) {
     );
 
     await client.query("COMMIT");
+    clearProductListCache();
     return { name, productsUpdated: updatedProducts.rowCount };
   } catch (error) {
     await client.query("ROLLBACK");
@@ -585,13 +700,13 @@ export function normalizeProductImageData(value) {
   if (typeof value !== "string") return "";
 
   const imageData = value.trim();
-  if (!imageData) return "";
+  if (!imageData || parseProductImagePath(imageData)) return imageData;
 
   if (imageData.length > maxProductImageDataLength) {
     throw new ProductInputError("L'image importée ne doit pas dépasser environ 1 Mo.");
   }
 
-  if (!productImageDataPattern.test(imageData)) {
+  if (!isProductImageData(imageData)) {
     throw new ProductInputError("Merci d'importer une image PNG, JPG, WebP ou GIF valide.");
   }
 
@@ -830,9 +945,9 @@ function serializeProductRow(row) {
     quantityDiscounts: normalizeQuantityDiscounts(row.quantity_discounts),
     imageKey: row.image_key,
     imageUrl: row.image_url,
-    imageData: row.image_data || "",
-    images,
-    options: normalizeProductOptions(row.options),
+    imageData: replaceImageDataWithPath({ imageData: row.image_data || "" }, row.slug).imageData,
+    images: images.map((image) => replaceImageDataWithPath(image, row.slug)),
+    options: serializeProductOptions(row.options, row.slug),
     featured: row.featured,
     active: row.active,
     sortOrder: row.sort_order,
@@ -856,9 +971,10 @@ function serializeMemoryProduct(product) {
     quantityDiscounts: normalizeQuantityDiscounts(product.quantityDiscounts),
     imageKey: product.imageKey,
     imageUrl: product.imageUrl,
-    imageData: product.imageData || "",
-    images,
-    options: normalizeProductOptions(product.options),
+    imageData: replaceImageDataWithPath({ imageData: product.imageData || "" }, product.slug)
+      .imageData,
+    images: images.map((image) => replaceImageDataWithPath(image, product.slug)),
+    options: serializeProductOptions(product.options, product.slug),
     featured: product.featured,
     active: product.active,
     sortOrder: product.sortOrder,
@@ -918,6 +1034,13 @@ function normalizeProductOptions(options) {
   if (!Array.isArray(options)) return [];
 
   return options.map(normalizeProductOption).filter(Boolean);
+}
+
+function serializeProductOptions(options, slug) {
+  return normalizeProductOptions(options).map((option) => ({
+    ...option,
+    images: option.images.map((image) => replaceImageDataWithPath(image, slug)),
+  }));
 }
 
 function normalizeProductOption(option) {

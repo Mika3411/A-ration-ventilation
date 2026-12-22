@@ -10,7 +10,11 @@ import { createAdminMembersRouter } from "./members/routes.js";
 import { createAdminOrdersRouter, createOrdersRouter } from "./orders/routes.js";
 import { createAdminPromoCodesRouter, createPublicPromoCodesRouter } from "./promoCodes/routes.js";
 import { adminCsrfProtection, clientCsrfProtection } from "./security/csrf.js";
-import { createAdminProductsRouter, createPublicProductsRouter } from "./products/routes.js";
+import {
+  createAdminProductsRouter,
+  createProductImagesRouter,
+  createPublicProductsRouter,
+} from "./products/routes.js";
 import { securityHeaders } from "./security/headers.js";
 import { createSeoFilesRouter } from "./seoFiles.js";
 import { sendIndexHtmlWithSeo } from "./seo.js";
@@ -35,6 +39,7 @@ export function createApp({ distPath = defaultDistPath } = {}) {
   });
 
   app.use(createSeoFilesRouter());
+  app.use(createProductImagesRouter());
 
   app.use("/api", createPublicProductsRouter());
   app.use("/api/admin", adminCsrfProtection);

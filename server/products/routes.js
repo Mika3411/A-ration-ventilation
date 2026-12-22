@@ -2,6 +2,7 @@ import express from "express";
 
 import { requireAdmin } from "../auth/adminAuth.js";
 import { cleanSingleLine } from "../helpers.js";
+import { decodeProductImage, parseProductImagePath } from "./images.js";
 import {
   createCategory,
   createProduct,
@@ -9,6 +10,7 @@ import {
   getAdminCategories,
   deleteProduct,
   getAdminProducts,
+  getProductImageData,
   getPublicCategories,
   getPublicProducts,
   handleProductMutationError,
@@ -16,6 +18,35 @@ import {
   renameCategory,
   updateProduct,
 } from "./service.js";
+
+export function createProductImagesRouter() {
+  const router = express.Router();
+
+  router.get("/images/produits/:slug/:imageHash", async (request, response) => {
+    try {
+      const storedImage = parseProductImagePath(request.path);
+      const image = storedImage
+        ? decodeProductImage(await getProductImageData(storedImage.slug, storedImage.imageHash))
+        : null;
+
+      if (!image) {
+        response.status(404).type("text/plain").send("Photo introuvable.");
+        return;
+      }
+
+      response
+        .status(200)
+        .type(image.contentType)
+        .set("Cache-Control", "public, max-age=31536000, immutable")
+        .send(image.content);
+    } catch (error) {
+      console.error("Product image lookup failed:", error);
+      response.status(500).type("text/plain").send("Impossible de charger la photo.");
+    }
+  });
+
+  return router;
+}
 
 export function createPublicProductsRouter() {
   const router = express.Router();
